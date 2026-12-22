@@ -320,7 +320,7 @@ window.buildOffice=(host,select)=>{
  const sparks=Array.from({length:32},(_,i)=>box(burst,i%2?gold:mint,0,0,0,.084,.29,.064,.025))
  const beam=mesh(scene,new T.CylinderGeometry(.85,1.1,6,28,1,true),new T.MeshBasicMaterial({color:0x78ffff,transparent:true,depthWrite:false}),2.7,4,1.33)
  let opening=null
- let state,start=0,prev,progress=0,yaw=0,pitch=2,drag
+ let slowOffset=0,state,start=0,prev,progress=0,yaw=0,pitch=2,drag
  const ray=new T.Raycaster()
  canvas.onpointerdown=e=>{
   drag={x:e.clientX,y:e.clientY,yaw,pitch};canvas.setPointerCapture(e.pointerId)
@@ -344,13 +344,19 @@ window.buildOffice=(host,select)=>{
  }
  function frame(now){
   if(!state||document.hidden)return
-  const t=now*.001,ms=Math.max(0,now-start)
+  const ms=Math.max(0,now-start)
   const lead=state.duration&&state.action===0?850:0
-  const u=state.duration?T.MathUtils.clamp((ms-lead)/state.duration,0,1):1
+  const wait=state.duration?state.revealAt-ms:0
+  const held=state.duration?T.MathUtils.clamp(780-wait,0,780):0
+  const t=(now-slowOffset-held*.84)*.001
+  const tension=wait>0?held/780:0
+  const u=!state.duration?1:wait>0?.24*T.MathUtils.smoothstep(ms-lead,0,state.revealAt-lead):Math.min(1,.3-wait/state.duration)
+  const combo=wait<=0&&state.burst>=2?state.burst:0
   const phase=(a,b)=>T.MathUtils.smoothstep(u,a,b)
   const reveal=phase(.26,.43),impact=Math.sin(pi*phase(.28,.66)),hold=reveal*(1-phase(.79,1))
   const pulse=Math.sin(pi*phase(.29,.95))
-  const {action,energy,level,tier,event,native,pressure,qty}=state
+  const {action,level,tier,native,qty}=state
+  const {energy,pressure,event}=wait>0?prev:state
   const release=event===0,loss=state.obsolete>prev.obsolete
   const shock=release?hold:0
   const ease=lead?T.MathUtils.smoothstep(ms,0,920):phase(0,.23)
@@ -366,7 +372,7 @@ window.buildOffice=(host,select)=>{
   const breath=sin(t*(sleep?1.96:3.7))
   const stretch=lead?sin(pi*ease):0
   const settle=rest*(1+.075*breath)
-  camera.zoom+=stretch*.14
+  camera.zoom+=stretch*.14+tension*.12+impact*combo*.02
   camera.updateProjectionMatrix()
   camera.position.x-=stretch*.38
   pillow.visible=rest>.02
@@ -422,7 +428,7 @@ window.buildOffice=(host,select)=>{
   sheet.position.z+=1.31*Math.sin(sheet.rotation.x)
   list.offset.y=progress*9;spool.rotation.x=progress*28
   const upgrade=tier!==prev.tier||level!==prev.level||native!==prev.native||event===0
-  const hit=release||event===2||upgrade
+  const hit=release||event===2||upgrade||combo>0
   const f=phase(.32,.85)
   burst.visible=hit&&f>0&&f<1
   beam.visible=release&&pulse>.01;beam.material.opacity=pulse*.32
@@ -436,7 +442,7 @@ window.buildOffice=(host,select)=>{
    const a=i*2.4,r=.7+(1+i%7*.36)*f
    o.position.set(r*cos(a),r*sin(a)+f*(1-2*f),.52*sin(i)*f)
    o.rotation.z=a-pi/2+f*i*.22
-   o.scale.setScalar(1.4*sin(pi*f))
+   o.scale.setScalar((1.4+combo*.32)*sin(pi*f))
    o.material=bad?danger:i%2?gold:mint
   })
   bot.position.y=.8+(release?.63*impact:0)
@@ -492,7 +498,7 @@ window.buildOffice=(host,select)=>{
  resize();new ResizeObserver(resize).observe(host)
  host.prepend(canvas);host.classList.add('live')
  renderer.setAnimationLoop(frame)
- return {intro(show){opening=show?{show}:null},finish(){state.duration=0},update(next){
+ return {intro(show){opening=show?{show}:null},finish(){if(state.duration)slowOffset+=.84*T.MathUtils.clamp(performance.now()-start-state.revealAt+780,0,780);state.duration=0},update(next){
   if(state?.turn!==next.turn){
    prev=next.turn&&state?state:next;start=performance.now();writeDate(15-next.turn)
    if(!state||!next.turn)progress=next.qty

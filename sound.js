@@ -51,7 +51,7 @@ const sound=(()=>{
   g.gain.exponentialRampToValueAtTime(.0001,t+length)
   g.connect(bus);source.start(t);source.stop(t+length)
  }
- function play(a,k,lost,delay){
+ function play(a,k,lost,delay,count=0){
   if(!begin())return
   if(a===0){
    note(0,320,1050,.61,.22,'air',.22)
@@ -66,6 +66,11 @@ const sound=(()=>{
     note(d,385+i*23,145,.055,.066,'triangle',.002)
    }
   }else note(.05,480,915,.19,.094)
+  for(const gap of [.72,.44,.13])note(delay-gap,136,58,.12,.13,'triangle')
+  if(count>=2){
+   note(delay,180,42,.58,.24,'triangle')
+   for(let i=0;i<count;i++)note(delay+.06*i,330*2**(i/4),340*2**(i/4),.47,.074)
+  }
   if(k===0){
    note(delay,330,1240,.49,.067,'triangle',.09)
    const chord=lost?[494,392,311,196]:[523,659,784,1047,1319]
@@ -85,7 +90,10 @@ const sound=(()=>{
  }
  label()
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
- return {play,stop}
+ function stack(count){
+  if(begin())note(0,330*2**(count/5),370*2**(count/5),.22,.1)
+ }
+ return {play,stop,stack}
 })()
 
 // 工位午后 · 80 BPM, eight bars of soft keys and pizzicato bass.

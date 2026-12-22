@@ -21,7 +21,6 @@ with sync_playwright() as p:
  t.evaluate('s.hand=[4,3];world[0].k=1;draw()')
  for _ in range(2):
   t.locator('#hand button').first.click()
-  t.locator('dialog nav button').last.click()
  t.reload()
  assert t.evaluate('s.combo && mode===+sessionStorage.savedMode')
  t.locator('footer button').nth(1).click()

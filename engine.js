@@ -59,20 +59,22 @@ function make(){
 }
 const win=x=>x.p>=x.g,end=x=>win(x)||x.t===15
 function step(x,a,deck){
- if(end(x)||x.hand.length>3||a===1&&x.e<35)return
- let {k,up}=deck[x.t],base=[[0,0,0],[150,1050,0],[220,140,550]][a][k],old=x.e
- const id=x.used
+ if(end(x)||x.hand.length>5||a===1&&x.e<35)return
+ const {k,up}=deck[x.t],old=x.e,chain=played(x)
+ const base=production(x,a,k)
  let fee=k===1?[1200,0,400][a]:0
- let note=['梦境应验','没用上','没用上',a===1?(base?(x.combo?'连招 ×2.25':'效率 ×1.8'):'依然为零'):'没用上','补回 '+(x.rest??0)+' 体力'][id]
- if(id===1&&fee){note='老板信了，免掉 '+fee+' 点需求';fee=0}
- if(id===2&&a===1&&k===2){base=950;note='想起了梦里的解法'}
- if(id===3&&a===1)base*=x.combo?2.25:1.8
+ const blocked=chain.includes(1)&&fee
+ if(blocked)fee=0
+ const note=chain.map(id=>cards[id][0]).join(' → ')+(blocked?' · 免需求 '+blocked:'')
  addTask(x,fee)
  const prev=efficiency(x),priorBonus=x.bonus
  const gain=work(x,Math.round(base*x.m/100))
  x.e=Math.min(100,x.e+[50,-35,15][a])
  x.w+=[0,16,4][a]
- x.comboNote=x.combo?'深度睡眠 +'+x.rest:'';x.combo=false;x.last=a;x.t++;x.seen=false;x.used=null
+ x.lastBurst={count:chain.length,mult:a===1?power(chain):1,gain}
+ x.comboNote=chain.includes(4)?'深度睡眠 +'+x.rest:''
+ x.chain=[];delete x.beforeRest
+ x.combo=false;x.last=a;x.t++;x.seen=false;x.used=null
  x.notice=k===0?release(x,deck[x.t-1]):""
  if(k===0)x.m+=up
  x.effect='自研 +'+prev+'% · 本轮多做 '+(x.bonus-priorBonus)+' 点'
@@ -84,20 +86,44 @@ function step(x,a,deck){
   x.hand.push(...draw)
  }
  x.log.unshift([x.effect,x.notice,x.route].filter(Boolean).join(' · ')+(x.notice||x.route?'\n':'')+names[a]+' × '+types[k]+'　+'+gain+' 点'+(fee?' · 需求 +'+fee:'')+
- '\n'+[x.comboNote||'',id!==null?cards[id][0]+(note?' '+note:''):'',k===0?'AI +'+up/100:'',...draw.map(i=>'获得「'+cards[i][0]+'」'),'体力 '+(x.e>=old?'+':'')+(x.e-old)].filter(Boolean).join(' · '))
+ '\n'+[x.comboNote||'',note,chain.length>1&&a===1?chain.length+' 连击 ×'+power(chain):'',k===0?'AI +'+up/100:'',...draw.map(i=>'获得「'+cards[i][0]+'」'),'体力 '+(x.e>=old?'+':'')+(x.e-old)].filter(Boolean).join(' · '))
 }
 const bot=x=>x.e>=35?1:0
 const cards=[
  ['预知梦','揭晓本轮事件，再选行动。','昨晚梦见了今天。连老板发的那个句号都一模一样。'],
  ['梦话汇报','本轮免查岗和小报告追加需求。','你翻了个身，嘟囔了一句「已经在排期了」。老板满意地挂了电话。'],
  ['梦中解题','爆卷遇宕机，基础产出变为 950。','接口断了。好在昨晚的梦里，你已经把这道题手写了一遍。'],
- ['睡后顿悟','爆卷产出 ×1.8，宕机仍为零。','睡前写了八百行，醒来发现两行就够了。'],
- ['深度睡眠','体力 +50（上限 100），接顿悟爆卷 ×2.25。','这一觉睡得真沉。闹钟响之前，你先醒了。']
+ ['睡后顿悟','每张爆卷 +80%，可叠加。','睡前写了八百行，醒来发现两行就够了。'],
+ ['深度睡眠','体力 +50，上限 100。','这一觉睡得真沉。闹钟响之前，你先醒了。']
 ]
+// Read older saves that only stored the last card and one fixed combo.
+const played=x=>x.chain??(x.combo?[4,3]:x.used==null?[]:[x.used])
+const chainRates=[1,1,1.25,1.6,2.2,3]
+function power(chain){
+ return +(chainRates[chain.length]*(1+.8*chain.filter(id=>id===3).length)).toFixed(2)
+}
+function production(x,a,k){
+ const chain=played(x)
+ if(a===1)return [150,1050,chain.includes(2)?950:0][k]*power(chain)
+ return a===2?[220,140,550][k]:0
+}
+function setChain(x,chain){
+ x.beforeRest??=x.e-(x.rest||0)*Number(played(x).includes(4))
+ x.chain=chain
+ x.used=chain.at(-1)??null
+ x.combo=chain.includes(4)&&chain.includes(3)
+ x.rest=Math.min(100-x.beforeRest,50*chain.filter(id=>id===4).length)
+ x.e=x.beforeRest+x.rest
+}
 function use(x,i){
- if(end(x)||x.used!==null&&!(x.used===4&&x.hand[i]===3)||x.hand[i]===undefined||x.hand.length>3)return
- x.combo=x.used===4; x.used=x.hand.splice(i,1)[0]
- if(x.used===4){x.rest=Math.min(50,100-x.e);x.e+=x.rest}
+ if(end(x)||played(x).length>=5||x.hand[i]===undefined)return
+ setChain(x,[...played(x),x.hand.splice(i,1)[0]])
+}
+function unplay(x,i){
+ const chain=[...played(x)]
+ if(end(x)||chain[i]===undefined||chain[i]===0&&chain.indexOf(0)===i)return
+ x.hand.push(chain.splice(i,1)[0])
+ setChain(x,chain)
 }
 const rivals=[
  ['睡觉仙人','前期多睡，后期靠预知梦精准出手，偏爱低工时蹲守。'],
@@ -120,6 +146,7 @@ function auto(x,mode,deck){
   else if(h===0)h=x.e<50?2:1
  }
  const play=id=>{
+  if(x.used!==null&&!(x.used===4&&id===3))return false
   let i=x.hand.indexOf(id)
   if(i<0)return false
   use(x,i)
@@ -165,7 +192,7 @@ function auto(x,mode,deck){
   else a=0
   if(a!==1)play(1)
  }
- const used=x.used
+ const used=played(x)
  const priorities=[[0,2,1],[0,1,2],[1,0,2],[1,2,0],[0,1,2],[0,2,1],[0,2,1],[0,1,2],[2,0,1],[1,2,0]]
  x.focus=[3,...priorities[mode]].find(i=>left(x,i)>0)??0
  const focus=x.focus
@@ -179,7 +206,7 @@ function auto(x,mode,deck){
  x.hand.sort((a,b)=>order.indexOf(a)-order.indexOf(b))
  if(mode===2&&x.hand.length>3&&x.hand.includes(4)&&x.hand[2]===3)x.hand.splice(2,1)
  x.hand.length=Math.min(3,x.hand.length)
- x.action=names[a]+(used===null?'':' · '+(x.comboNote?'深度睡眠 + ':'')+cards[used][0])
+ x.action=names[a]+(used.length?' · '+used.map(id=>cards[id][0]).join(' + '):'')
  x.trace??=[]
  x.trace.push({focus: x.route?focus:null,route:x.route,progress:x.p,goal:x.g,fee:x.g-priorGoal,free:x.saved-priorSaved,hours:x.w,energy:x.e,held:x.hand.length,a,k:event.k,action:x.action,gain:x.p-before,h:event.h,m:x.m})
 }
@@ -187,7 +214,7 @@ function warning(x,b,mode){
  return mode===1&&!end(b)&&b.e>=10&&b.reports<2&&x.streak>=2
 }
 function duel(x,b,mode,a,deck){
- const report=warning(x,b,mode),shield=x.used===1,fee=x.g
+ const report=warning(x,b,mode),shield=played(x).includes(1),fee=x.g
  if(report){b.e-=10;b.reports++}
  if(!end(b))auto(b,mode,deck)
  step(x,a,deck)

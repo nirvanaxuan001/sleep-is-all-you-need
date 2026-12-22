@@ -22,7 +22,7 @@ const awards=[
  ['自己的轮子','自研 Harness 做满 3500 点',()=>s.done[1]>=3500],
  ['一夜归零','累计被内置替代至少 1000 点',()=>s.obsolete>=1000],
  ['坐享其成','一局免做 3500 点',()=>s.saved>=3500],
- ['梦里什么都有','打出深度睡眠与睡后顿悟连招并爆卷',()=>s.log.some(l=>l.includes('爆卷 ×')&&l.includes('深度睡眠 +'))],
+ ['梦里什么都有','打出深度睡眠与睡后顿悟连招并爆卷',()=>s.log.some(l=>l.includes('爆卷 ×')&&l.includes('深度睡眠 +')&&l.includes('睡后顿悟'))],
  ['图鉴管理员','集齐五张睡眠牌',()=>shelf.dreams.length===cards.length],
  ['工位侦探','见过所有同事',()=>shelf.people.length===rivals.length],
  ['准点下班','交付且比同样交付的卷王少工作 16 小时以上',()=>s.report?.savedHours>=16]

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 for(let [id,a,k,p,g,e] of [[0,2,0,220,10000,90],[1,0,1,0,10000,100],[1,2,1,140,10000,90],[2,1,2,950,10000,40],[3,1,1,1890,10000,40],[3,1,2,0,10000,40],[4,1,1,1050,10000,65]]){
- let x=fresh();x.hand=[id,0];use(x,0);use(x,0)
+ let x=fresh();x.hand=[id,0];use(x,0)
  assert.equal(x.hand.length,1)
  step(x,a,[{k,up:35,loot:[1,2]}])
  assert.deepEqual([x.p,x.g,x.e,x.used],[p,g,e,null])
@@ -27,4 +27,22 @@ for(const [t,points,goal] of [[0,0,13000],[14,0,10000],[0,9999,10000]]){
  duel(x,b,9,1,deck)
  assert.equal(x.g,goal)
  if(!end(x)){duel(x,b,9,1,deck);assert.equal(x.g,goal)}
+}
+for(const k of [0,1,2]){
+ const x=fresh()
+ x.e=10;x.hand=[0,1,2,3,4]
+ while(x.hand.length)use(x,0)
+ unplay(x,0);assert.equal(played(x).length,5)
+ unplay(x,4);assert.equal(x.e,10)
+ use(x,0)
+ step(x,1,[{k,up:35}])
+ assert.equal(x.p,[810,5670,5130][k])
+ assert.deepEqual(played(x),[])
+ assert.equal(x.e,25)
+}
+{
+ const x=fresh();x.hand=[3,3,2,0,4]
+ while(x.hand.length)use(x,0)
+ assert.equal(power(played(x)),7.8)
+ step(x,1,[{k:1}]);assert.equal(x.p,8190)
 }

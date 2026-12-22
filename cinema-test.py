@@ -13,8 +13,8 @@ with sync_playwright() as p:
  for focus in (0,1):
   t.evaluate("""i=>{
    fast=true;lesson();s.focus=i;act(1);act(1);act(0);fast=false;label();
-   const timeout=window.setTimeout;window.setTimeout=(f,d)=>d>1800&&d<1900?timeout(f,0):timeout(f,60000)
-   act(0);window.setTimeout=timeout;tick(2870)
+   const timeout=window.setTimeout;window.setTimeout=(f,d)=>d===2200?timeout(f,0):timeout(f,60000)
+   act(0);window.setTimeout=timeout;tick(3210)
   }""",focus)
   t.wait_for_timeout(850)
   assert t.locator('#extra h3').inner_text()=='自带脚手架'
