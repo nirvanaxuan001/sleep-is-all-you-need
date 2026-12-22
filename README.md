@@ -95,5 +95,5 @@
 
 ## 联系方式
 
-- Remote　`Kami@919544303`
+- 小红书（Rednote）　`Kami@919544303`
 - WeChat　`Nirvana_Xuan`
