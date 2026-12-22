@@ -4,6 +4,7 @@ subprocess.run(['node_modules/.bin/esbuild','room.js','--bundle','--minify','--o
 text=Path('game.html').read_text().replace('<script src="engine.js"></script>','<script>'+Path('engine.js').read_text()+'</script>')
 text=text.replace('<script src="room.min.js"></script>','<script>'+Path('room.min.js').read_text()+'</script>')
 text=text.replace('<script src="sound.js"></script>','<script>'+Path('sound.js').read_text()+'</script>')
+text=text.replace('<script src="scrapbook.js"></script>','<script>'+Path('scrapbook.js').read_text()+'</script>')
 for f in [Path('art/office.png'),*sorted(Path('art').glob('turn*.png')),*sorted(Path('art/states').glob('*.png'))]:
  if str(f) not in text: continue
  data=subprocess.check_output(['convert',str(f),'-quality','89','webp:-'])

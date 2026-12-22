@@ -113,7 +113,7 @@ const rivals=[
 ]
 function auto(x,mode,deck){
  if(end(x))return
- const event=deck[x.t],before=x.p
+ const event=deck[x.t],before=x.p,priorSaved=x.saved,priorGoal=x.g
  let h=event.h
  if(mode===5&&event.tip){
   if(event.k===0)h=0
@@ -168,6 +168,7 @@ function auto(x,mode,deck){
  const used=x.used
  const priorities=[[0,2,1],[0,1,2],[1,0,2],[1,2,0],[0,1,2],[0,2,1],[0,2,1],[0,1,2],[2,0,1],[1,2,0]]
  x.focus=[3,...priorities[mode]].find(i=>left(x,i)>0)??0
+ const focus=x.focus
  step(x,a,deck)
  if(event.k===0){
   if(event.up===100)x.breakthrough=true
@@ -180,7 +181,7 @@ function auto(x,mode,deck){
  x.hand.length=Math.min(3,x.hand.length)
  x.action=names[a]+(used===null?'':' · '+(x.comboNote?'深度睡眠 + ':'')+cards[used][0])
  x.trace??=[]
- x.trace.push({a,k:event.k,action:x.action,gain:x.p-before,h:event.h,m:x.m})
+ x.trace.push({focus: x.route?focus:null,route:x.route,progress:x.p,goal:x.g,fee:x.g-priorGoal,free:x.saved-priorSaved,hours:x.w,energy:x.e,held:x.hand.length,a,k:event.k,action:x.action,gain:x.p-before,h:event.h,m:x.m})
 }
 function warning(x,b,mode){
  return mode===1&&!end(b)&&b.e>=10&&b.reports<2&&x.streak>=2
@@ -192,6 +193,7 @@ function duel(x,b,mode,a,deck){
  step(x,a,deck)
  x.streak=report||a!==0?0:(x.streak||0)+1
  if(report){
+  b.trace.at(-1).report=true
   let caught=a===0&&!shield&&x.g===fee
   if(caught)addTask(x,800)
   x.log[0]+='\n举报 · '+(caught?'需求 +800':shield?'梦话挡下':a!==0?'扑空':'查岗已罚，不叠加')

@@ -149,8 +149,35 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
  #extra em{right:auto;left:6%;top:65%;font-size:3.5cqw;border-width:.7cqw}
 }
 @media(prefers-reduced-motion:reduce){#extra,#extra em{animation:none}}
+#rival{background:#28201bed;border:1px solid #ae8657;border-radius:12px;padding:9px 12px;display:grid;grid-template-columns:auto minmax(210px,1fr) 1.65fr auto;margin:0 0 12px}
+#stats{color:#fff1c8;font-size:16px}
+#alert{font-size:12px;margin-top:3px}
+#rivalActions{display:flex;gap:6px;flex-wrap:wrap}
+#rival #choose,dialog nav button:first-child{background:#ffcf67;color:#341d16}
+#recent{display:flex;gap:6px;align-items:stretch;font-size:13px;align-self:center}
+#recent button{flex:1;text-align:left;font-size:13px;line-height:1.35;padding:5px 8px;background:#493628;border:1px solid #7d6044;min-width:0}
+#recent small{display:block;color:#f6c994}
+#recent b{color:#ffecc7}
+#recent button:last-child{background:#254943;border-color:#7dd5b3}
+#recent button:last-child b{color:#acffdf}
+#recent button:last-child small{color:#fff4cf}
+#recent span{font-size:11px;display:block}
+#content .evidence{background:#382b21;color:#ffe3a5;padding:9px;border-radius:8px;font-size:13px;line-height:1.6}
+#content .entry{display:flex;align-items:center;gap:10px;margin:6px 0;padding:8px;border-bottom:1px dashed #9c704e}
+.entry .pic{width:48px;flex:none}
+.entry small{display:block;font-weight:500}
+.entry.locked{opacity:.65}
+#content canvas{width:100%;height:auto;display:block}
+dialog nav{gap:6px}dialog nav button{font-size:14px}
+@media(max-width:1040px){#rival{grid-template-columns:auto 1fr auto;padding:7px;gap:6px}#recent{grid-column:1/-1;grid-row:2}#rivalActions{max-width:180px}#stats{font-size:14px}}
+@media(max-width:560px){#rivalActions{max-width:88px}#rivalActions button{width:100%;padding:4px}#recent button{font-size:12px;padding:4px}#alert{font-size:11px}#recent{gap:4px}#stats{font-size:13px}header nav{width:100%}}
 </style>
-<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=sound></button><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
+<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=album>收藏册</button><button id=history>对局记录</button><button id=sound></button><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
+<section id=rival aria-label="同事动态">
+<div id=mystery></div><div id=duo><strong id=stats></strong><div id=alert></div></div>
+<div id=recent aria-live="polite"></div>
+<div id=rivalActions><button id=observe>看行动</button><button id=choose></button></div>
+</section>
 <div class=layout><div><article id=room><span id=badge></span><button id=calendar aria-label="截止日历"></button><footer></footer></article>
 <div id=costs></div><button id=news></button></div>
 <aside><div class=line><span id=remaining></span><b id=pop></b></div>
@@ -159,7 +186,6 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
 <div class=line><button id=scout></button><button id=ledger>技术账本</button><span id=model></span></div>
 <div id=target></div><div id=jobs></div><div id=tech></div><button id=rig></button>
 <div id=boost></div><div id=hand></div></aside></div>
-<div id=rival><div id=mystery></div><button id=choose></button><small id=stats></small><span id=alert></span><button id=observe>看行动</button><button id=history>对局记录</button></div>
 <div id="credits" role="contentinfo">
 <a href="https://github.com/nirvanaxuan001/sleep-is-all-you-need" target="_blank" rel="noopener">作者 · Nirvana_Xuan ↗</a>
 <span>小红书（Rednote）　Kami@919544303</span><span>WeChat　Nirvana_Xuan</span>
@@ -260,12 +286,46 @@ function popup(title,msg,buttons){
  d.showModal();$('#content').scrollTop=0
 }
 const say=['实验室全员发了个 👀','老板突然问「在吗？」','机房的猫趴上了路由器']
-function clues(){
- return (b.trace||[]).map(({h,k,action,gain,m},i)=>'第 '+(i+1)+' 轮 · 风声 '+types[h]+' → '+types[k]+'\n同事 '+action+' · +'+gain+' 点 · AI ×'+m/100).reverse().join('\n\n')||'还没出招。等几轮，看看谁总能踩准老板来的时间。'
+const percent=x=>Math.floor(x.p*100/x.g)+'%'
+function evidenceSummary(){
+ const log=b.trace||[]
+ if(!log.length)return '第一轮后看同事怎么出招。注意风声猜错时，谁还能踩准查岗。'
+ const count=f=>log.filter(f).length
+ const hits=k=>count(c=>c.k===k)
+ const facts=['大睡 '+count(c=>c.a===0)+' 次','爆卷 '+count(c=>c.a===1)+' 次','蹲守 '+count(c=>c.a===2)+' 次']
+ if(hits(1))facts.push('查岗爆卷 '+count(c=>c.k===1&&c.a===1)+'/'+hits(1))
+ if(hits(0))facts.push('发布大睡 '+count(c=>c.k===0&&c.a===0)+'/'+hits(0))
+ if(b.reports)facts.push('举报 '+b.reports+' 次')
+ return facts.join(' · ')+'\n同事工时 '+b.w+'h · 体力 '+b.e+' · 手牌 '+b.hand.length+' 张 · AI ×'+b.m/100
+}
+function drawRival(){
+ const log=b.trace||[],recent=$('#recent')
+ $('#stats').textContent='你 '+percent(s)+'　同事 '+percent(b)+(win(b)?' ✓':'')
+ recent.replaceChildren()
+ if(!log.length)recent.textContent='出招后看同事最近三轮的行动，点每轮可查详情。'
+ log.slice(-3).forEach((c,j)=>{
+  const i=log.length-Math.min(3,log.length)+j
+  const btn=document.createElement('button')
+  const card=c.action.split(' · ')[1]
+  btn.innerHTML='<small>第 '+(i+1)+' 轮 · '+['发布','查岗','宕机'][c.k]+'</small><b>同事 '+['大睡','爆卷','蹲守'][c.a]+'　+'+c.gain+'</b><span>'+[c.report?'举报':null,card,c.focus!=null?titles[c.focus]:null,c.free?'内置 +'+c.free:null,c.fee?'需求 +'+c.fee:null].filter(Boolean).join(' · ')+'</span>'
+  btn.onclick=()=>inspect(i)
+  recent.append(btn)
+ })
+}
+function clues(focus){
+ const rows=(b.trace||[]).map((c,i)=>{
+  const more=c.goal?'\n'+[c.route,c.free?'内置免做 '+c.free:null,c.fee?'追加需求 '+c.fee:null,c.report?'发起举报':null].filter(Boolean).join(' · ')+'\n累计 '+c.progress+'/'+c.goal+' 点 · '+c.hours+'h · 体力 '+c.energy+' · 手牌 '+c.held:''
+  return '第 '+(i+1)+' 轮 · 风声 '+types[c.h]+' → '+types[c.k]+'\n同事 '+c.action+' · +'+c.gain+' 点 · AI ×'+c.m/100+more
+ })
+ if(Number.isInteger(focus))return rows[focus]
+ return rows.reverse().join('\n\n')||'还没出招。'
 }
 function choose(){
  if(end(s))return finish()
  popup('猜猜同事是谁','点选一个身份，结算前可改猜。猜对不影响交付。',[['返回'],['看行动',inspect]])
+ const evidence=document.createElement('div')
+ evidence.className='evidence';evidence.textContent=evidenceSummary()+'\n'+(b.trace||[]).slice(-3).map(c=>types[c.k]+' → '+c.action).join('　')
+ $('#content').prepend(evidence)
  rivals.forEach(([n,desc],i)=>{
   const el=document.createElement('button')
   el.className='suspect'+(s.guess===i?' selected':'')
@@ -274,8 +334,9 @@ function choose(){
   $('#content').append(el)
  })
 }
-function inspect(){
- popup('同事观察簿',clues(),[['返回'],[end(s)?'看结算':'猜身份',choose]])
+function inspect(i){
+ const single=Number.isInteger(i)
+ popup('同事观察簿',evidenceSummary()+'\n\n'+clues(i),[['返回'],...(single?[['全部行动',inspect]]:[]),[end(s)?'看结算':'猜身份',choose]])
 }
 $('#observe').onclick=inspect
 $('#choose').onclick=choose
@@ -285,7 +346,7 @@ function finish(){
  const verdict=s.guess==null?'本局未猜':s.guess===mode?'猜中了！':'你猜的是「'+rivals[s.guess][0]+'」'
  const count=f=>b.trace.filter(f).length
  const evidence='大睡 '+count(c=>c.a===0)+' 次 · 查岗时爆卷 '+count(c=>c.k===1&&c.a===1)+'/'+count(c=>c.k===1)+' 次 · 模型发布时大睡 '+count(c=>c.k===0&&c.a===0)+' 次'
- popup(result,audit(s)+'\n同事 · '+audit(b)+'\n\n'+'揭晓 · '+rivals[mode][0]+'　'+verdict+'\n'+rivals[mode][1]+'\n'+evidence+'\n\n你 · '+score(s)+'\n同事 · '+score(b)+(b.reports?'\n举报 '+b.reports+' 次':'')+(s.raised?'\n全组目标上调 30%':'')+'\n\n'+s.log[0],[['复盘',inspect],['同局重试',()=>start(true)],['新一局',()=>start(false)]])
+ popup(result+' · '+endings[s.report.title][0],s.report.compare+'（同牌序模拟）\n'+(s.unlocks?.length?'本局收录 · '+s.unlocks.join('、')+'\n':'')+audit(s)+'\n同事 · '+audit(b)+'\n\n'+'揭晓 · '+rivals[mode][0]+'　'+verdict+'\n'+rivals[mode][1]+'\n'+evidence+'\n\n你 · '+score(s)+'\n同事 · '+score(b)+(b.reports?'\n举报 '+b.reports+' 次':'')+(s.raised?'\n全组目标上调 30%':'')+'\n\n'+s.log[0],[['分享战报',()=>showReport(s.report)],['复盘',inspect],['收藏册',()=>album()],['同局重试',()=>start(true)],['新一局',()=>start(false)]])
  $('#content').insertAdjacentHTML('afterbegin',photo(mode))
 }
 let busy=false,fast=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -296,10 +357,7 @@ $('#fast').onclick=()=>{fast=!fast;label();try{localStorage.quickSleep=JSON.stri
 function extraEdition(old,free,lost){
  const {target,kind,up}=world[old.t]
  const built=free+lost>0
- const [ability,tag]=built?(target===1?['自带脚手架','现在，机器人会自己搭工具了。']:['明日预支术','下季度的功能，今天就能用。']):
-  kind===-1?['花式翻车','演示很成功，上线就报错。']:
-  up===100?['工时折叠术','同一把键盘，多出一双手。']:
-  [['需求读心术','老板说随便，它居然听懂了。'],['周报分身术','你还没开工，它已写完总结。'],['咖啡因直连','不用喝咖啡，也能加速。']][old.t%3]
+ const [ability,tag]=editions[editionId(old.t,built)]
  const mark=built?(kind===1?'全部内置':'半数内置'):kind===-1?'内置失败':'效率升级'
  const extra=document.createElement('div')
  extra.id='extra'
@@ -324,6 +382,7 @@ function act(a){
  const {k,up}=world[s.t],old={...s,done:[...s.done],native:[...s.native],hand:[...s.hand]},box=$('#scene'),late=s.t>=12
  const debtBefore=s.need[3]
  duel(s,b,mode,a,world)
+ s.lastRescue=k===0&&win(s)&&s.saved>old.saved&&s.p-(s.saved-old.saved)<s.g
  const built=stage(s)>stage(old),native=s.native[1]>old.native[1],full=native&&s.native[1]===3500
  const upgrade=built||k===0
  if(old.t===0||s.hDebt!=null||!old.native[1])s.hDebt=(old.hDebt||0)+(native?s.need[3]-debtBefore:0)
@@ -345,6 +404,7 @@ function act(a){
  if(s.notice){line=s.notice;info+=' · '+(s.route||'本轮未开发')}
  info+=' · '+s.effect
  const free=s.saved-old.saved,lost=s.obsolete-old.obsolete,debt=s.need[3]-debtBefore
+ if(k===0)(s.issues??=[]).push(editionId(old.t,free+lost>0))
  const subject=titles[world[old.t].target]||'功能'
  const headline=lost?'白写了！'+subject+' 已内置':k===0&&a===0?'睡醒，机器人自己升级了！':k===0?'新模型空降！':k===1?fee?'被抓现行！':a===1?'老板看见你在卷':'蒙混过关！':'接口炸了！'
  const detail=k===0?(lost?'淘汰 '+lost+' 点代码 · 还得清理 '+debt+' 点':(free?subject+' 免做 '+free+' 点 · ':'')+'AI ×'+old.m/100+' → ×'+s.m/100+(a===0?' · 多抽一张牌':'')):line+'　'+(fee?'需求 +'+fee:'进度 +'+points)
@@ -425,13 +485,14 @@ $('#ledger').onclick=()=>popup('技术账本',audit(s)+'\n\n'+titles.map((t,i)=>
 const rules='点工单决定工作优先级，不耗回合。溢出依次转到清理、业务、Harness、前沿。业务永远不会被替代。\n\nHarness 自研达到 1000 / 1750 / 3500 点，下一轮起对所有工作分别提效 10% / 22% / 45%，取最高档，不累加。先结算模型与手牌，再乘自研倍率。半数内置后可用自研最多 1750 点，最高 +22%；全部内置归零。超出项目剩余量的加成不计入收益。每次发布可能只升级、翻车、内置一半或全部。翻车时自研仍有效。\n\n先抵未做部分。被替代的代码保留进度，另开清理单，半成品按被替代量的 20%，已完工按 50%。清理也要完成。所有数字均为工作点。'
 
 function draw(){
+ collect()
  desk()
  try{localStorage.sleepV7=JSON.stringify({s,world,b,mode})}catch{}
  office()
  let card=world[s.t],over=end(s)
  $('#choose').textContent=over?'揭晓 · '+rivals[mode][0]:s.guess==null?'猜身份 ▾':'我猜 · '+rivals[s.guess][0]
- $('#stats').textContent='同事 · '+Math.floor(b.p/b.g*100)+'% · '+(win(b)?'已交付':b.action||'等待出招')
- $('#alert').textContent=over?'已结算':warning(s,b,mode)?'⚠ 再大睡被举报 +800，换招或梦话可挡':s.raised?'同事提前交付 · 目标 +30%':s.guess==null?'身份保密中':'结算前可改猜'
+ drawRival()
+ $('#alert').textContent=over?'已结算':warning(s,b,mode)?'⚠ 再大睡被举报 +800，换招或梦话可挡':s.raised?'同事提前交付 · 目标 +30%':win(b)?'第 '+b.t+' 轮已交付 · '+b.w+'h':!b.t?'看行动规律，猜同事身份':'工时 '+s.w+'h 对 '+b.w+'h · 同事持牌 '+b.hand.length+' 张'
  $('main').classList.toggle('late',!over&&s.t>=12)
  $('#remaining').textContent=over?(win(s)?'交付成功':'未能交付'):'交付还差 '+(s.g-s.p)+' 点'
  $('#badge').textContent=over?'已结算':'第 '+(2*s.t+1)+'–'+(2*s.t+2)+' 天'
@@ -469,12 +530,15 @@ function draw(){
  $('footer').append(btn)
  })
 }
-function start(same){if(!same){world=make();mode=Math.floor(Math.random()*rivals.length)}s=fresh();b=fresh();if(!world[0].lesson){addTask(s,4000);addTask(b,4000)}draw()}
-$('#help').onclick=()=>popup('这段代码值得醒来写吗？',rules+'\n\n每回合过两天，15 回合内完成项目。发布、查岗、宕机各 5 张，洗好后不放回。风声有 65% 概率指对，每局可免费偷看一次，排除一个错误答案。\n\n大睡不工作。每次醒来，带回一张睡眠手牌，遇发布抽两张。五种牌等概率，可重复，最多留三张。下一轮起行动前可打一张，未触发也会消耗。查岗加 1200 需求。\n爆卷 16h。查岗得 1050，发布得 150，宕机得 0。\n小睡蹲守 4h。宕机得 550，发布得 220，查岗得 140 并加 400 需求。\n\n产出乘当前 AI 倍率。发布后永久 +0.35，20% 机会改为 +1。新局从十种同事中等概率抽一位。点「看行动」复盘，猜身份可随时修改，结算揭晓。同局重试保留身份与牌序。双方同一时间线，各自结算。都交付时工时少者胜，同工时平局。你提前完成后对手自动跑完。\n\n唯一连招：先打深度睡眠再打睡后顿悟，爆卷 ×2.25。满体力也能打，宕机仍为零。\n\n有的同事会在你连续大睡两轮后花 10 体力举报，继续大睡追加 800 需求，查岗时只算查岗。换行动或梦话汇报可挡。另有同事提前交付会令你的目标增加 30%。',[['开睡']])
+function start(same){if(!same){world=make();mode=Math.floor(Math.random()*rivals.length)}s=fresh();b=fresh();if(!world[0].lesson){addTask(s,4000);addTask(b,4000)}s.initialGoal=s.g;draw()}
+$('#help').onclick=()=>popup('这段代码值得醒来写吗？',rules+'\n\n每回合过两天，15 回合内完成项目。发布、查岗、宕机各 5 张，洗好后不放回。风声有 65% 概率指对，每局可免费偷看一次，排除一个错误答案。点工位上方的行动查看同事本轮做了什么。绿色标记最近一次出招，增量包含模型免做的部分。\n\n大睡不工作。每次醒来，带回一张睡眠手牌，遇发布抽两张。五种牌等概率，可重复，最多留三张。下一轮起行动前可打一张，未触发也会消耗。查岗加 1200 需求。\n爆卷 16h。查岗得 1050，发布得 150，宕机得 0。\n小睡蹲守 4h。宕机得 550，发布得 220，查岗得 140 并加 400 需求。\n\n产出乘当前 AI 倍率。发布后永久 +0.35，20% 机会改为 +1。新局从十种同事中等概率抽一位。点「看行动」复盘，猜身份可随时修改，结算揭晓。同局重试保留身份与牌序。双方同一时间线，各自结算。都交付时工时少者胜，同工时平局。你提前完成后对手自动跑完。\n\n唯一连招：先打深度睡眠再打睡后顿悟，爆卷 ×2.25。满体力也能打，宕机仍为零。\n\n有的同事会在你连续大睡两轮后花 10 体力举报，继续大睡追加 800 需求，查岗时只算查岗。换行动或梦话汇报可挡。另有同事提前交付会令你的目标增加 30%。',[['开睡']])
 $('#scout').onclick=()=>{s.eyes--;s.seen=true;draw()}
 $('#history').onclick=()=>popup('对局记录',s.log.join('\n\n')||'还没出招',[['返回']])
 $('#news').onclick=()=>end(s)?finish():s.t?$('#history').click():$('#help').click()
 $('#reset').onclick=()=>popup('重新洗牌？','将覆盖本局进度。',[['取消'],['新一局',()=>start(false)]])
+</script>
+<script src="scrapbook.js"></script>
+<script>
 try{({s,world,b,mode}=JSON.parse(localStorage.sleepV7))}catch{}
 const firstVisit=!s
 if(!s)start(false);else draw()
