@@ -185,10 +185,53 @@ window.buildOffice=(host,select)=>{
   const lock=oval(head,hair(),.74*cos(angle),.91,.56*sin(angle),.38,.276,.36)
   lock.rotation.z=cos(angle)*.42;locks.push(lock)
  }
- const mask=group(head,0,.74,.77)
- for(let a of sides){
-  oval(mask,0x896388,.365*a,0,0,.495,.293,.122)
-  line(mask,dark,[[.2*a,.02,.12],[.38*a,-.055,.13],[.55*a,.03,.12]],.025)
+ // Padded silk mask, with a nose notch and a continuous woven edge.
+ const mask=group(head),fabric=0x394475,trim=0xaba2e8
+ const shape=new T.Shape()
+ shape.moveTo(0,.31)
+ for(const a of [1,-1]){
+  if(a===1){
+   shape.bezierCurveTo(.46,.38,.99,.43,.99,.015)
+   shape.bezierCurveTo(.99,-.45,.45,-.46,.17,-.22)
+   shape.quadraticCurveTo(.07,-.12,0,-.12)
+  }else{
+   shape.quadraticCurveTo(-.07,-.12,-.17,-.22)
+   shape.bezierCurveTo(-.45,-.46,-.99,-.45,-.99,.015)
+   shape.bezierCurveTo(-.99,.43,-.46,.38,0,.31)
+  }
+ }
+ const pad=new T.ExtrudeGeometry(shape,{depth:.09,bevelSegments:4,bevelThickness:.08,bevelSize:.048,curveSegments:12})
+ const pos=pad.attributes.position
+ for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)-.21*pos.getX(i)**2)
+ pad.computeVertexNormals()
+ mesh(mask,pad,fabric,0,0,0)
+ line(mask,trim,shape.getPoints(12).map(({x,y})=>[x,y,.141-.21*x*x]),.026)
+ const strap=group(head)
+ for(const a of sides){
+  line(strap,fabric,[[a*.82,0,.78],[a*1.13,0,.44],[a*1.19,0,-.14],[a*.85,0,-.74]],.087)
+  line(mask,ivory,[[a*.27,.03,.17],[a*.51,-.09,.126],[a*.76,.03,.057]],.035)
+  for(let i=0;i<2;i++)line(mask,ivory,[[a*(.58+i*.09),-.05,.106],[a*(.62+i*.09),-.1,.1],[a*(.65+i*.09),-.13,.09]],.016)
+  oval(mask,amber,a*.815,.14,.049,.032)
+ }
+ // Crescent applique
+ line(mask,amber,[[.03,.246,.18],[-.075,.18,.18],[-.05,.075,.18],[.055,.06,.18],[.11,.13,.18]],.031)
+ const blush=sides.map(a=>oval(head,0xf18768,a*.67,-.455,.894,.188,.09,.038))
+ const smile=line(head,0x763427,[[-.226,-.51,1.09],[0,-.61,1.12],[.226,-.51,1.09]],.023)
+ const pillow=box(hero,0x80b8af,0,2.13,-.61,2.98,1.73,.83,.407)
+ pillow.rotation.z=-.21
+ const dreams=[0,1,2].map(()=>{
+  const z=group(scene)
+  for(const a of sides)box(z,lit(0xffe59a),0,.145*a,0,.315,.068,.07,.031)
+  box(z,lit(0xffe59a),0,0,0,.069,.41,.07,.03).rotation.z=-.75
+  return z
+ })
+ function wearMask(v){
+  mask.position.set(0,.835-.79*v,.77+.47*v+.2*sin(pi*v))
+  mask.scale.setScalar(.82+.21*v)
+  mask.rotation.x=-.42*(1-v)
+  strap.position.y=.8-.75*v
+  strap.scale.setScalar(.81+.2*v)
+  for(const eye of eyes)eye.parent.visible=v<.78
  }
  const laptop=group(scene,-.9,.84,1.61)
  box(laptop,dark,0,0,0,2.52,.12,1.57)
@@ -301,14 +344,16 @@ window.buildOffice=(host,select)=>{
  }
  function frame(now){
   if(!state||document.hidden)return
-  const t=now*.001,u=state.duration?T.MathUtils.clamp((now-start)/state.duration,0,1):1
+  const t=now*.001,ms=Math.max(0,now-start)
+  const lead=state.duration&&state.action===0?850:0
+  const u=state.duration?T.MathUtils.clamp((ms-lead)/state.duration,0,1):1
   const phase=(a,b)=>T.MathUtils.smoothstep(u,a,b)
   const reveal=phase(.26,.43),impact=Math.sin(pi*phase(.28,.66)),hold=reveal*(1-phase(.79,1))
   const pulse=Math.sin(pi*phase(.29,.95))
   const {action,energy,level,tier,event,native,pressure,qty}=state
   const release=event===0,loss=state.obsolete>prev.obsolete
   const shock=release?hold:0
-  const ease=phase(0,.23)
+  const ease=lead?T.MathUtils.smoothstep(ms,0,920):phase(0,.23)
   const pose=(a)=>Number(prev.action===a)*(1-ease)+Number(action===a)*ease
   const rest=pose(0)*(1-shock),typing=pose(1)*(1-shock),peek=pose(2)
   const sleep=action===0,work=action===1,watch=action===2
@@ -318,32 +363,54 @@ window.buildOffice=(host,select)=>{
   camera.updateProjectionMatrix()
   camera.position.x+=focus*hold+impact*sin(t*64)*(loss||event===2?.13:.035)
   camera.position.y+=hold*(event===1?.52:-.14)
-  const breath=sin(t*(sleep?2.4:3.7))
-  hero.rotation.x=-.3*rest+typing*(.15+.024*sin(t*15))
-  chair.rotation.x=-.26*rest
-  head.position.y=2.42+.045*breath
-  head.rotation.set(-.14*rest+.21*peek+.15*typing+.025*breath,.47*peek+.108*sin(t*1.7),-.28*rest+.034*sin(t))
+  const breath=sin(t*(sleep?1.96:3.7))
+  const stretch=lead?sin(pi*ease):0
+  const settle=rest*(1+.075*breath)
+  camera.zoom+=stretch*.14
+  camera.updateProjectionMatrix()
+  camera.position.x-=stretch*.38
+  pillow.visible=rest>.02
+  pillow.scale.setScalar(.52+.48*rest)
+  pillow.scale.y*=1-.056*breath
+  hero.scale.y=1+.024*rest*breath
+  smile.visible=rest>.61
+  blush.forEach(o=>o.scale.y=.084*rest)
+  dreams.forEach((z,i)=>{
+   const f=(t*.41+i/3)%1
+   z.visible=rest>.72&&!opening
+   z.position.set(.09+.99*f+.12*sin(f*7),3.39+1.68*f,.36)
+   z.scale.setScalar(rest*(.38+f)*Math.min(1,6*sin(pi*f)))
+   z.rotation.z=.25*sin(5*f+t)
+  })
+  hero.rotation.x=-.29*settle+typing*(.15+.024*sin(t*15))
+  chair.rotation.x=-.28*settle
+  head.position.y=2.42+.045*breath-.17*rest+.14*stretch
+  head.rotation.set(-.065*settle+.21*peek+.15*typing+.025*breath,.47*peek+.108*sin(t*1.7),-.32*settle+.034*sin(t))
   head.rotation.y+=shock*.58
   head.rotation.x+=shock*(loss?.37:-.11)
   head.rotation.z+=shock*(loss?.17:-.1)
-  mask.position.set(0,.74-.72*rest,.77+.5*rest+.21*sin(pi*rest))
-  mouth.scale.y=sleep?.126+.047*breath:.036+pressure*.01
+  wearMask(rest)
+  mouth.scale.x=.19-.097*rest
+  mouth.scale.y=(1-rest)*(.036+pressure*.01)+rest*(.029+.032*(breath+1))+.18*stretch
   mouth.scale.y+=shock*(loss?.05:.14)
   eyes.forEach((eye,i)=>{
    eye.scale.y=sin(t*2.1)>.983?.06:.63+energy*.004+shock*(loss?-.37:.35)
    lids[i].scale.y=.26-energy*.0016
    brows[i].rotation.z=(2*i-1)*(.04+pressure*.075+shock*(loss?-.6:.21))
   })
-  locks.forEach((o,i)=>o.visible=energy>88&&i%3===0)
+  locks.forEach((o,i)=>o.visible=!sleep&&energy>88&&i%3===0)
   tufts.forEach((o,i)=>o.rotation.z=.15*breath+(100-energy)*.006)
   phone.visible=watch;phone.position.set(1.37,1.58,1.46);phone.rotation.y=-.45
   for(const {a,upper,sleeve,palm} of arms){
-   const elbow=V(a*1.42,sleep?1.46:.56,.56)
-   palm.position.copy(sleep?V(a*1.14,2.19,-.37):watch&&a===1?V(1.41,1.24,1.38):V(a*.64,.3+(work?.18*Math.max(0,a*sin(t*21)):.01),1.74))
+   const elbow=V(a*(1.42+.24*rest),.56+rest*.88+.6*stretch,.56-.41*rest)
+   palm.position.copy(watch&&a===1?V(1.41,1.24,1.38):V(a*.64,.3+(work?.18*Math.max(0,a*sin(t*21)):.01),1.74))
+   palm.position.lerp(V(a*1.04,2.08,-.36),rest)
+   palm.position.y+=stretch*1.44
+   palm.position.x+=a*.44*stretch
    if(release&&action===0)palm.position.lerp(V(a*1.58,loss?1.1:3.26,.65),shock)
    link(upper,V(a*.83,1.32,0),elbow,.36);link(sleeve,elbow,palm.position,.277)
   }
-  screen.rotation.x=.29+.36*typing
+  screen.rotation.x=.29+.36*typing+.48*rest
   kitten.rotation.z=.062*sin(t*2);tail.rotation.x=.26*sin(t*2.2)
   boss.position.y=4.14+.063*sin(t*1.8)+(event===1?.22+.13*pulse:0)
   boss.position.z=-3.59+(event===1?.68*hold:0)
@@ -411,7 +478,7 @@ window.buildOffice=(host,select)=>{
    head.rotation.set(-.19*bossShot+.11*botShot,.46*ping*(1-out),-.21*heroShot)
    shell.rotation.z+=.21*botShot*sin(t*10)
    flash.color.set(0x51ffe8);flash.intensity=botShot*(4+3*sin(t*8))
-   mask.position.set(0,.74-.72*heroShot,.77+.5*heroShot+.17*sin(pi*heroShot))
+   wearMask(heroShot)
    hero.rotation.x=-.19*heroShot
    chair.rotation.x=-.18*heroShot
    opening.show(elapsed)

@@ -126,8 +126,31 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
 #cut.intro b{font-size:clamp(11px,1.8cqw,17px);background:var(--hit);color:#241716;padding:1px 12px;transform:skew(-8deg)}
 #room:has(.intro) #badge{visibility:hidden}
 #scene.cinema:focus-visible{outline:3px solid #ffdc86;outline-offset:-4px}
+
+.layout{position:relative}
+#extra{position:absolute;right:1%;top:3%;width:max(29%,296px);transform:rotate(3deg);animation:flyIn .44s cubic-bezier(.15,.93,.25,1.24);container-type:inline-size;pointer-events:none;z-index:4}
+#extra article{--paper:#ffdf79;--ink:#251a25;text-align:center;border:5px solid var(--ink);padding:4cqw;background:radial-gradient(#763e231f 1px,transparent 1.5px) 0 0/5px 5px,var(--paper);box-shadow:6px 8px var(--ink),0 0 0 3px #ffeace;color:var(--ink)}
+#extra header{margin:0;background:var(--ink);color:#fff2ce;padding:1.4cqw 3cqw;font:bold 4cqw monospace}
+#extra h3{font-size:11cqw;letter-spacing:-.045em;line-height:1.25;margin:3cqw 0 1cqw;transform:skew(-7deg);text-shadow:2px 2px #fff7de}
+#extra svg{display:block;width:100%;background:repeating-conic-gradient(from 8deg,#db552d 0 9deg,#fc8040 9deg 18deg);border:3px solid var(--ink)}
+#extra p{font-size:5cqw;margin:3cqw 0}
+#extra small{display:block;text-wrap:balance;font-size:4.5cqw;padding:1.6cqw;background:var(--ink);color:#9effe7}
+#extra em{position:absolute;right:1%;top:55%;background:#fff1c8;color:#b92115;border:1.5cqw double;font-size:7cqw;font-weight:1000;line-height:1.2;padding:1cqw;transform:rotate(-14deg);animation:stamp .25s .5s backwards}
+@keyframes flyIn{from{transform:translateY(-25%) rotate(-14deg) scale(.24);opacity:0}}
+@keyframes stamp{from{opacity:0;transform:rotate(-27deg) scale(2.6)}}
+@media(max-width:880px){
+ #extra{left:2%;width:96%;top:auto;position:relative;margin:3% 0;transform:rotate(-1deg)}
+ .layout:has(#extra) :is(aside,#costs,#news){display:none}
+ #extra article{padding:2cqw 2cqw 2cqw 35cqw}
+ #extra svg{position:absolute;left:3%;top:12%;height:76%;width:30%}
+ #extra header,#extra small{font-size:2.6cqw;padding:1cqw}
+ #extra h3{font-size:5.5cqw;margin:1cqw 0}
+ #extra p{font-size:3cqw;margin:1cqw 0}
+ #extra em{right:auto;left:6%;top:65%;font-size:3.5cqw;border-width:.7cqw}
+}
+@media(prefers-reduced-motion:reduce){#extra,#extra em{animation:none}}
 </style>
-<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
+<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=sound></button><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
 <div class=layout><div><article id=room><span id=badge></span><button id=calendar aria-label="截止日历"></button><footer></footer></article>
 <div id=costs></div><button id=news></button></div>
 <aside><div class=line><span id=remaining></span><b id=pop></b></div>
@@ -144,6 +167,7 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
 </div></main>
 <div id=scene hidden role=status></div><dialog><h2></h2><div id=content></div><nav></nav></dialog>
 <script src="room.min.js"></script>
+<script src="sound.js"></script>
 <script src="engine.js"></script>
 <script>
 const $=q=>document.querySelector(q),d=$('dialog')
@@ -269,6 +293,31 @@ try{fast=JSON.parse(localStorage.quickSleep??String(fast))}catch{}
 function label(){ $('#fast').textContent=fast?'演出关':'演出开' }
 label()
 $('#fast').onclick=()=>{fast=!fast;label();try{localStorage.quickSleep=JSON.stringify(fast)}catch{}}
+function extraEdition(old,free,lost){
+ const {target,kind,up}=world[old.t]
+ const built=free+lost>0
+ const [ability,tag]=built?(target===1?['自带脚手架','现在，机器人会自己搭工具了。']:['明日预支术','下季度的功能，今天就能用。']):
+  kind===-1?['花式翻车','演示很成功，上线就报错。']:
+  up===100?['工时折叠术','同一把键盘，多出一双手。']:
+  [['需求读心术','老板说随便，它居然听懂了。'],['周报分身术','你还没开工，它已写完总结。'],['咖啡因直连','不用喝咖啡，也能加速。']][old.t%3]
+ const mark=built?(kind===1?'全部内置':'半数内置'):kind===-1?'内置失败':'效率升级'
+ const extra=document.createElement('div')
+ extra.id='extra'
+ extra.innerHTML=`<article>
+ <header><span>工位号外</span><span>MODEL / 0${world.slice(0,s.t).filter(v=>v.k===0).length}</span></header>
+ <h3>${ability}</h3>
+ <svg viewBox="0 0 300 187" role="img" aria-label="升级的机器人" fill="#fff1c9" stroke="#251a25" stroke-width="6" stroke-linejoin="round">
+ <path d="M28 102L53 94 18 48 87 75 80 20 141 55 191 14 198 56 277 22 249 85 289 91 236 124 264 163 167 141 117 173 82 145 19 157 55 117Z" fill="#ffdc51"/>
+ <g transform="rotate(-10 150 90)">
+ <path d="M149 62V22"/><circle cx="149" cy="20" r="12" fill="#60fcdc"/>
+ <rect x="53" y="83" width="194" height="47" rx="18" fill="#c63d25"/>
+ <rect x="71" y="48" width="158" height="111" rx="30"/>
+ <rect x="84" y="64" width="132" height="79" rx="24" fill="#251a25"/>
+ <path d="M108 101L118 87 129 101M170 101L180 87 191 101M134 114Q150 135 166 114" stroke="#71ffde" stroke-width="8" stroke-linecap="round" fill="none"/>
+ </g></svg>
+ <em>${mark}</em><p>${tag}</p><small>AI ×${old.m/100} → ×${s.m/100}${free&&lost?"<br>":""}${free?'　免做 '+free+' 点':''}${lost?'　替代 '+lost+' 点':''}</small></article>`
+ $('.layout').append(extra)
+}
 function act(a){
  if(busy||end(s)||s.hand.length>3||a===1&&s.e<35)return
  busy=true
@@ -303,12 +352,17 @@ function act(a){
  let timers=[]
  function done(){
   if(!busy)return
+  $("#extra")?.remove()
+  sound.stop()
   timers.forEach(clearTimeout)
   live?.finish();$("#cut")?.remove();box.classList.remove("cinema");box.hidden=true;box.onclick=null;document.querySelector('main').inert=false
   draw();busy=false
   if(end(s))finish()
  }
  if(fast){done();return}
+ const lead=live&&a===0?850:0,duration=k===0?3350:2100
+ const revealAt=lead+duration*.30
+ sound.play(a,k,lost,revealAt/1000)
  document.querySelector('main').inert=true
  box.hidden=false;box.onclick=done
  if(live){
@@ -321,8 +375,10 @@ function act(a){
    cut.innerHTML='<strong>'+title+'</strong>'+sub+'<small>点击跳过</small>'
   }
   speak(['呼……','哒哒哒……','刷新中……'][a],names[a],'#ffdb82')
-  const duration=k===0?3350:2100
-  timers.push(setTimeout(()=>speak(headline,detail,lost||k===2?'#ff8868':k===0?'#78ffda':'#ffda66'),duration*.30),setTimeout(done,duration))
+  timers.push(setTimeout(()=>{
+   speak(headline,detail,lost||k===2?'#ff8868':k===0?'#78ffda':'#ffda66')
+   if(k===0)extraEdition(old,free,lost)
+  },revealAt),setTimeout(done,duration+lead))
   return
  }
  box.style.setProperty('--accent','#ffdf69')
