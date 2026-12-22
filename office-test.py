@@ -5,7 +5,7 @@ with sync_playwright() as p:
  t=b.new_page()
  t.on('pageerror',lambda e:print(e))
  t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
- t.add_init_script("localStorage.quickSleep='true'")
+ t.add_init_script("localStorage.sleepGuide='seen';localStorage.quickSleep='true'")
  t.goto('http://localhost:8123/')
  t.set_viewport_size(dict(width=375,height=812))
  t.evaluate('lesson();world[0].k=0;world[0].loot=[0,1];world[3].k=1;world[0].kind=0;world[0].lesson=false;draw()')

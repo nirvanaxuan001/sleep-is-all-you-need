@@ -5,7 +5,7 @@ with sync_playwright() as p:
  t=b.new_page()
  errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
  t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
- t.add_init_script("localStorage.quickSleep='true'")
+ t.add_init_script("localStorage.sleepGuide='seen';localStorage.quickSleep='true'")
  t.add_init_script("""let queue=[];window.requestAnimationFrame=f=>queue.push(f);window.tick=dt=>queue.splice(0).forEach(f=>f(performance.now()+dt));""")
  t.goto('http://localhost:8123/')
  assert not errors,errors

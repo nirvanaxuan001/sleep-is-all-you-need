@@ -6,7 +6,7 @@ with sync_playwright() as p:
  t=b.new_page()
  errors=[]
  t.on('pageerror',lambda e:errors.append(e))
- t.add_init_script("""localStorage.quickSleep='true';window.AudioContext=class extends AudioContext {
+ t.add_init_script("""localStorage.sleepGuide='seen';localStorage.quickSleep='true';window.AudioContext=class extends AudioContext {
  createBufferSource(){const n=super.createBufferSource();window.lastSource=n;return n}
  }""")
  if len(sys.argv)==1:t.route("http://localhost:8123/",lambda r:r.fulfill(path="index.html",content_type="text/html"))

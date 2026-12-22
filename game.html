@@ -171,8 +171,27 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
 dialog nav{gap:6px}dialog nav button{font-size:14px}
 @media(max-width:1040px){#rival{grid-template-columns:auto 1fr auto;padding:7px;gap:6px}#recent{grid-column:1/-1;grid-row:2}#rivalActions{max-width:180px}#stats{font-size:14px}}
 @media(max-width:560px){#rivalActions{max-width:88px}#rivalActions button{width:100%;padding:4px}#recent button{font-size:12px;padding:4px}#alert{font-size:11px}#recent{gap:4px}#stats{font-size:13px}header nav{width:100%}}
+
+body.guiding{overflow:hidden;padding-bottom:100vh}
+#spotlight{position:fixed;z-index:10;pointer-events:none;border:3px solid #ffcf58;box-shadow:0 0 0 200vmax #190f0bca;border-radius:10px}
+#guide{position:fixed;z-index:11;width:min(380px,94vw);max-height:calc(100dvh - 14px);overflow:auto;padding:16px;background:#fff0cb;color:#352418;border:3px solid #352418;box-shadow:4px 5px #160e0a;border-radius:14px;font-size:15px}
+#guide small{font-weight:900;color:#94401b}
+#guide h2{font-size:22px;margin:5px 0}
+#guide p{margin:8px 0}
+#guide b{color:#a33519}
+#guideText div{background:#284841;color:#ffedbf;border-radius:7px;padding:9px;font-size:14px}
+#guide nav{margin-top:12px}
+#guide button{font-size:14px;padding:6px 10px}
+#guide #next{background:#ffca50}
+#guide #skipGuide{border:none;background:none;box-shadow:none;text-decoration:underline}
+@media(max-width:500px),(max-height:520px){#guide{padding:10px;font-size:13px}#guide h2{font-size:18px}#guideText div{font-size:13px}#guide button{font-size:13px;padding:6px}#guide nav{gap:4px}}
+@media(min-width:610px) and (max-height:540px){
+ body.guiding main{width:46vw;margin-left:1vw}
+ body.guiding .layout{display:flex;flex-direction:column}
+ #guide{width:46vw}
+}
 </style>
-<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=album>收藏册</button><button id=history>对局记录</button><button id=music></button><button id=sound></button><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
+<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=album>收藏册</button><button id=history>对局记录</button><button id=music></button><button id=sound></button><button id=fast></button><button id=help>玩法指引</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
 <section id=rival aria-label="同事动态">
 <div id=mystery></div><div id=duo><strong id=stats></strong><div id=alert></div></div>
 <div id=recent aria-live="polite"></div>
@@ -191,6 +210,8 @@ dialog nav{gap:6px}dialog nav button{font-size:14px}
 <span>小红书（Rednote）　Kami@919544303</span><span>WeChat　Nirvana_Xuan</span>
 <button id="replay">▶ 重播序章</button>
 </div></main>
+<div id=spotlight hidden></div>
+<section id=guide hidden role=dialog aria-modal=true aria-label="新手指引"><div id=guideText aria-live=polite></div><nav><button id=skipGuide>跳过</button><button id=previous>上一步</button><button id=next>下一步 →</button></nav></section>
 <div id=scene hidden role=status></div><dialog><h2></h2><div id=content></div><nav></nav></dialog>
 <script src="room.min.js"></script>
 <script src="sound.js"></script>
@@ -280,7 +301,7 @@ function panel(k,a,id,combo){
  return a===0?pic(8,0):pic(3,2)
 }
 function popup(title,msg,buttons){
- $('h2').textContent=title;$('#content').textContent=msg
+ $('dialog h2').textContent=title;$('#content').textContent=msg
  let nav=$('dialog nav');nav.replaceChildren()
  for(let [txt,fn] of buttons){let el=document.createElement('button');el.textContent=txt;el.onclick=()=>{d.close();if(fn)fn()};nav.append(el)}
  d.showModal();$('#content').scrollTop=0
@@ -497,7 +518,7 @@ function draw(){
  $('#remaining').textContent=over?(win(s)?'交付成功':'未能交付'):'交付还差 '+(s.g-s.p)+' 点'
  $('#badge').textContent=over?'已结算':'第 '+(2*s.t+1)+'–'+(2*s.t+2)+' 天'
  $('#pop').textContent=s.t===14?'最后一轮！':'剩 '+(15-s.t)+' 回合'
- $('#news').textContent=over?'查看结算 →':s.recap||s.log[0]?.split('\n').slice(0,2).join('  ')||'先选工单，再出招。点「实验局」体验官方内置。'
+ $('#news').textContent=over?'查看结算 →':s.recap||s.log[0]?.split('\n').slice(0,2).join('  ')||'本轮风声 · '+firstMove()
  $('#model').innerHTML='AI ×'+(s.m/100).toFixed(2)+'<small> · 已卷 '+s.w+' h</small>'
  $('#count').textContent='余牌 · '+types.map((n,i)=>n.slice(2)+' '+world.slice(s.t).filter(c=>c.k===i).length).join(' / ')
  $('#hint').innerText=over?'本局已结束':say[card.h]+'\n风声指向「'+types[card.h]+'」 · 通常 65% 准'
@@ -531,7 +552,7 @@ function draw(){
  })
 }
 function start(same){if(!same){world=make();mode=Math.floor(Math.random()*rivals.length)}s=fresh();b=fresh();if(!world[0].lesson){addTask(s,4000);addTask(b,4000)}s.initialGoal=s.g;draw()}
-$('#help').onclick=()=>popup('这段代码值得醒来写吗？',rules+'\n\n每回合过两天，15 回合内完成项目。发布、查岗、宕机各 5 张，洗好后不放回。风声有 65% 概率指对，每局可免费偷看一次，排除一个错误答案。点工位上方的行动查看同事本轮做了什么。绿色标记最近一次出招，增量包含模型免做的部分。\n\n大睡不工作。每次醒来，带回一张睡眠手牌，遇发布抽两张。五种牌等概率，可重复，最多留三张。下一轮起行动前可打一张，未触发也会消耗。查岗加 1200 需求。\n爆卷 16h。查岗得 1050，发布得 150，宕机得 0。\n小睡蹲守 4h。宕机得 550，发布得 220，查岗得 140 并加 400 需求。\n\n产出乘当前 AI 倍率。发布后永久 +0.35，20% 机会改为 +1。新局从十种同事中等概率抽一位。点「看行动」复盘，猜身份可随时修改，结算揭晓。同局重试保留身份与牌序。双方同一时间线，各自结算。都交付时工时少者胜，同工时平局。你提前完成后对手自动跑完。\n\n唯一连招：先打深度睡眠再打睡后顿悟，爆卷 ×2.25。满体力也能打，宕机仍为零。\n\n有的同事会在你连续大睡两轮后花 10 体力举报，继续大睡追加 800 需求，查岗时只算查岗。换行动或梦话汇报可挡。另有同事提前交付会令你的目标增加 30%。',[['开睡']])
+const fullRules=()=>popup('这段代码值得醒来写吗？',rules+'\n\n每回合过两天，15 回合内完成项目。发布、查岗、宕机各 5 张，洗好后不放回。风声有 65% 概率指对，每局可免费偷看一次，排除一个错误答案。点工位上方的行动查看同事本轮做了什么。绿色标记最近一次出招，增量包含模型免做的部分。\n\n大睡不工作。每次醒来，带回一张睡眠手牌，遇发布抽两张。五种牌等概率，可重复，最多留三张。下一轮起行动前可打一张，未触发也会消耗。查岗加 1200 需求。\n爆卷 16h。查岗得 1050，发布得 150，宕机得 0。\n小睡蹲守 4h。宕机得 550，发布得 220，查岗得 140 并加 400 需求。\n\n产出乘当前 AI 倍率。发布后永久 +0.35，20% 机会改为 +1。新局从十种同事中等概率抽一位。点「看行动」复盘，猜身份可随时修改，结算揭晓。同局重试保留身份与牌序。双方同一时间线，各自结算。都交付时工时少者胜，同工时平局。你提前完成后对手自动跑完。\n\n唯一连招：先打深度睡眠再打睡后顿悟，爆卷 ×2.25。满体力也能打，宕机仍为零。\n\n有的同事会在你连续大睡两轮后花 10 体力举报，继续大睡追加 800 需求，查岗时只算查岗。换行动或梦话汇报可挡。另有同事提前交付会令你的目标增加 30%。',[['开睡']])
 $('#scout').onclick=()=>{s.eyes--;s.seen=true;draw()}
 $('#history').onclick=()=>popup('对局记录',s.log.join('\n\n')||'还没出招',[['返回']])
 $('#news').onclick=()=>end(s)?finish():s.t?$('#history').click():$('#help').click()
@@ -540,6 +561,87 @@ $('#reset').onclick=()=>popup('重新洗牌？','将覆盖本局进度。',[['�
 <script src="scrapbook.js"></script>
 <script>
 try{({s,world,b,mode}=JSON.parse(localStorage.sleepV7))}catch{}
+const guide=$('#guide'),spotlight=$('#spotlight')
+let page=0,returnY=0,seenGuide=false
+try{seenGuide=localStorage.sleepGuide==='seen'}catch{}
+function firstMove(){
+ if(end(s))return '本局已结算。点「新一局」再试一次。'
+ if(s.hand.length>3)return '先点手牌弃到 3 张，再选择行动。'
+ const h=s.used===0?world[s.t].k:world[s.t].h
+ if(s.seen&&s.used!==0&&world[s.t].no===h)return '风声已被排除。留意剩下两种可能，别把体力花光。'
+ if(h===1&&s.e<35)return '可能查岗，体力不够爆卷。试试蹲守，比大睡少挨罚。'
+ if(h===0&&warning(s,b,mode))return '再睡可能被举报。可以蹲守，或先用梦话汇报。'
+ return ['模型发布 → 试试大睡，恢复体力又多抽一张牌。','老板查岗 → 试试爆卷，正好当面交进度。','接口崩溃 → 试试蹲守，爆卷可能白忙。'][h]
+}
+const steps=[
+ ['aside>.line:first-child','#meters','30 天，把「还差」清零','每局 15 轮，选一次行动就过 2 天。<b>先按时交付</b>，如果你和同事都交了差，工时少的人赢。','点体力或 AI 可看详情。AI 倍率越高，同样的工作能做得越多。'],
+ ['#target','#rig','先选要做的工单','新手优先做 <b>业务适配</b>，进度最稳。选工单只改优先级，不消耗回合。','Harness 是自研工具，能提效，也可能被新模型替代。前沿能力可以等模型代做。账本查明细，装配台看升级。'],
+ ['#rival','#rival','同事在跟你抢进度','上面显示双方进度和工时。点最近三轮或<b>看行动</b>查细节，观察同事什么时候爆卷、什么时候睡。','猜身份是可选挑战，猜错不影响交付。连续大睡时留意举报预警。'],
+ ['#bulletin','#scout','再看风声，别全信','每轮只发生一件事。普通局风声有 <b>65% 的概率猜对</b>。余牌表示每种事件还剩几次。','拿不准时点「偷看」，每局免费排除一个错误答案。大睡抽到的梦牌可以在之后出招前使用。'],
+ ['footer','#costs','最后，点一张行动牌','<b>大睡</b>　体力 +50，不干活，抽梦牌，查岗会加需求。<br><b>爆卷</b>　体力 −35，工作 16 小时，查岗收益高。<br><b>蹲守</b>　体力 +15，工作 4 小时，宕机时最划算。','']
+]
+function locateGuide(){
+ if(guide.hidden)return
+ const [first,last]=steps[page],a=$(first).getBoundingClientRect(),b=$(last).getBoundingClientRect()
+ const w=document.documentElement.clientWidth,h=innerHeight
+ const left=Math.max(4,Math.min(a.left,b.left)-4),right=Math.min(w-4,Math.max(a.right,b.right)+4)
+ const x=guide.offsetWidth,gap=16
+ const side=left>x+gap+10||w-right>x+gap+10
+ const height=b.bottom-a.top+8
+ guide.style.maxHeight=(side?h-16:Math.max(110,h-height-gap-24))+'px'
+ const y=guide.offsetHeight
+ const targetY=side?(h-height)/2:Math.max(8,(h-height-y-gap)/2)
+ const newY=Math.max(0,scrollY+a.top-4-targetY)
+ if(Math.abs(newY-scrollY)>1)window.scrollTo(0,newY)
+ const top=$(first).getBoundingClientRect().top-4
+ Object.assign(spotlight.style,{left:left+'px',top:top+'px',width:right-left+'px',height:height+'px'})
+ const gx=side?(left>x+gap+10?left-x-gap:right+gap):(w-x)/2
+ const gy=side?top+(height-y)/2:top+height+gap+y<=h-5?top+height+gap:top-y-gap
+ Object.assign(guide.style,{left:gx+'px',top:Math.max(6,Math.min(h-y-6,gy))+'px'})
+}
+function guidePage(i){
+ page=i
+ const [,,title,body,tip]=steps[i]
+ $('#guideText').innerHTML='<small>工位入职指南　'+(i+1)+' / '+steps.length+'</small><h2>'+title+'</h2><p>'+body+'</p><div>'+(tip||firstMove())+'</div>'
+ $('#previous').disabled=!i
+ $('#next').textContent=i===steps.length-1?'我来选牌':'下一步 →'
+ guide.scrollTop=0
+ locateGuide()
+ $('#next').focus({preventScroll:true})
+}
+function beginGuide(){
+ if(busy||!guide.hidden)return
+ returnY=scrollY
+ $('main').inert=true
+ guide.hidden=spotlight.hidden=false
+ document.body.classList.add('guiding')
+ guidePage(0)
+}
+function closeGuide(play){
+ guide.hidden=spotlight.hidden=true
+ document.body.classList.remove('guiding')
+ $('main').inert=false
+ seenGuide=true
+ try{localStorage.sleepGuide='seen'}catch{}
+ window.scrollTo(0,returnY)
+ if(play&&!end(s)){
+  const target=s.hand.length>3?$('#hand'):$('footer')
+  target.scrollIntoView({block:'center'})
+ }
+ $('#help').focus({preventScroll:true})
+}
+$('#skipGuide').onclick=()=>closeGuide(false)
+$('#next').onclick=()=>page===steps.length-1?closeGuide(true):guidePage(page+1)
+$('#previous').onclick=()=>guidePage(page-1)
+window.addEventListener('resize',locateGuide)
+document.addEventListener('keydown',e=>{
+ if(guide.hidden||e.defaultPrevented)return
+ if(e.key==='Escape')closeGuide(false)
+ if(e.key==='ArrowRight')$('#next').click()
+ if(e.key==='ArrowLeft'&&page)guidePage(page-1)
+})
+$('#help').onclick=()=>popup('玩法速查','15 轮内交付。先选工单，再看风声，最后点行动牌。\n\n发布时大睡多抽牌，查岗时爆卷赚进度，宕机时蹲守更稳。风声可能出错。\n\n【工位】点日历看期限，点主角看体力或压力，点纸卷看进度，点机器人看升级。\n\n【手牌】点牌查看效果并确认使用。超过 3 张先弃牌。\n\n【记录】对局记录查每轮结果，收藏册看成就与战报。\n\n【设置】音乐、音效独立开关。演出关可加快回合。页底能重播序章。\n\n【开局】实验局用固定事件练习自研与内置，新一局重新洗牌。两者确认后都会替换当前存档。',[['新手指引',beginGuide],['详细规则',fullRules],['返回']])
+
 const firstVisit=!s
 if(!s)start(false);else draw()
 
@@ -565,6 +667,7 @@ function playIntro(){
   box.removeAttribute('tabindex');box.removeAttribute('aria-label');box.setAttribute('role','status')
   cut.remove();main.inert=false;busy=false
   try{localStorage.sleepIntroV1='seen'}catch{}
+  if(!seenGuide)beginGuide()
  }
  box.onclick=close
  function show(seconds){
@@ -585,5 +688,8 @@ function playIntro(){
  }
 }
 $('#replay').onclick=playIntro
-try{if(firstVisit&&!fast&&!localStorage.sleepIntroV1)playIntro()}catch{}
+let playedIntro=false
+try{playedIntro=localStorage.sleepIntroV1==="seen"}catch{}
+if(firstVisit&&!fast&&!playedIntro)playIntro()
+else if(!seenGuide&&!end(s))beginGuide()
 </script></html>

@@ -5,7 +5,7 @@ with sync_playwright() as p:
  t=b.new_page()
  errors=[];t.on('pageerror',lambda e:errors.append(str(e)))
  t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
- t.add_init_script("localStorage.quickSleep='true'")
+ t.add_init_script("localStorage.sleepGuide='seen';localStorage.quickSleep='true'")
  t.goto('http://localhost:8123/')
  t.set_viewport_size(dict(width=1250,height=900))
  t.wait_for_selector('#room canvas',timeout=90000)

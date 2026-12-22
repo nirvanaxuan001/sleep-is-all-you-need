@@ -5,7 +5,7 @@ with sync_playwright() as p:
  t=b.new_page()
  t.on('pageerror',lambda e:print(e))
  t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
- t.add_init_script("localStorage.quickSleep='true'")
+ t.add_init_script("localStorage.sleepGuide='seen';localStorage.quickSleep='true'")
  t.goto('http://localhost:8123/')
  for i,remaining in [(1,6941),(0,4400)]:
   t.click('#lesson')

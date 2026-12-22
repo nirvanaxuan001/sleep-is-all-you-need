@@ -17,6 +17,8 @@ with sync_playwright() as p:
    assert label in t.evaluate("document.querySelector('#cut b').textContent")
    if ms==3400:t.screenshot(path='/tmp/prologue.jpg')
  assert t.evaluate('!busy && s.t===0 && localStorage.sleepIntroV1==="seen"')
+ assert t.evaluate("!guide.hidden && s.t===0")
+ t.evaluate("document.querySelector('#skipGuide').click()")
  t.reload()
  assert t.evaluate('!busy && !document.querySelector("#cut")')
  t.evaluate("fast=true;act(1);document.querySelector('#replay').click()")
