@@ -1,0 +1,8 @@
+from pathlib import Path
+import base64, subprocess
+text=Path('game.html').read_text().replace('<script src="engine.js"></script>','<script>'+Path('engine.js').read_text()+'</script>')
+for f in [Path('art/office.png'),*sorted(Path('art').glob('turn*.png')),*sorted(Path('art/states').glob('*.png'))]:
+ if str(f) not in text: continue
+ data=subprocess.check_output(['convert',str(f),'-quality','89','webp:-'])
+ text=text.replace(str(f),'data:image/webp;base64,'+base64.b64encode(data).decode())
+Path('index.html').write_text(text)

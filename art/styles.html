@@ -1,0 +1,6 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>大睡模拟器 · 选稿</title><style>body{margin:2vh auto;background:#211a18;text-align:center;color:#ffebbf;font:16px system-ui}button{font:inherit;border:0;padding:9px 13px;margin:4px;background:#47352a;color:inherit;border-radius:8px;cursor:pointer}button.active{background:#ffda8d;color:#221611}img{max-width:98vw;max-height:80vh}nav{margin-bottom:8px}</style><nav></nav><img alt="大睡模拟器主界面样式稿"><script>
+const pic=document.querySelector('img')
+for(const [id,title] of Object.entries({office:'当前 · 公司工位',cubicle:'初稿 · 复古工位',studio:'初稿 · 机房',bedroom:'初稿 · 卧室'})){
+const b=document.createElement('button');b.textContent=title;b.onclick=()=>{document.querySelector('.active')?.classList.remove('active');b.classList.add('active');pic.src=id+'.png'};document.querySelector('nav').append(b)}
+document.querySelector('button').click()
+</script></html>

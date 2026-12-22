@@ -1,0 +1,148 @@
+const fresh=()=>({t:0,e:75,p:0,g:10000,m:100,w:0,reports:0,combo:false,hand:[],used:null,hit:0,eyes:1,log:[],seen:false,last:0})
+const names=['大睡','爆卷','小睡蹲守'], types=['模型发布','老板查岗','接口崩溃']
+function make(){
+ let deck=Array.from({length:15},(_,i)=>i%3)
+ for(let i=14;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ return deck.map(k=>({k,tip:Math.random()<.75,loot:[Math.floor(Math.random()*5),Math.floor(Math.random()*5)],h:Math.random()<.65?k:(k+1+Math.floor(Math.random()*2))%3,no:(k+1+Math.floor(Math.random()*2))%3,up:Math.random()<.2?100:35}))
+}
+const win=x=>x.p>=x.g,end=x=>win(x)||x.t===15
+function step(x,a,deck){
+ if(end(x)||x.hand.length>3||a===1&&x.e<35)return
+ let {k,up}=deck[x.t],base=[[0,0,0],[150,1050,0],[220,140,550]][a][k],old=x.e
+ const id=x.used
+ let fee=k===1?[1200,0,400][a]:0
+ let note=['梦境应验','没用上','没用上',a===1?(base?(x.combo?'连招 ×2.25':'效率 ×1.8'):'依然为零'):'没用上','补回 '+(x.rest??0)+' 体力'][id]
+ if(id===1&&fee){note='老板信了，免掉 '+fee+' 点需求';fee=0}
+ if(id===2&&a===1&&k===2){base=950;note='想起了梦里的解法'}
+ if(id===3&&a===1)base*=x.combo?2.25:1.8
+ const gain=Math.round(base*x.m/100)
+ x.g+=fee
+ x.e=Math.min(100,x.e+[50,-35,15][a])
+ x.w+=[0,16,4][a]
+ x.p+=gain;x.comboNote=x.combo?'深度睡眠 +'+x.rest:'';x.combo=false;x.last=a;x.t++;x.seen=false;x.used=null
+ if(k===0)x.m+=up
+ let draw=[]
+ if(a===0){
+  if(k===0)x.hit++
+  draw=deck[x.t-1].loot.slice(0,k===0?2:1)
+  x.hand.push(...draw)
+ }
+ x.log.unshift(names[a]+' × '+types[k]+'　+'+gain+' 点'+(fee?' · 需求 +'+fee:'')+
+ '\n'+[x.comboNote||'',id!==null?cards[id][0]+(note?' '+note:''):'',k===0?'AI +'+up/100:'',...draw.map(i=>'获得「'+cards[i][0]+'」'),'体力 '+(x.e>=old?'+':'')+(x.e-old)].filter(Boolean).join(' · '))
+}
+const bot=x=>x.e>=35?1:0
+const cards=[
+ ['预知梦','揭晓本轮事件，再选行动。','昨晚梦见了今天。连老板发的那个句号都一模一样。'],
+ ['梦话汇报','本轮免查岗和小报告追加需求。','你翻了个身，嘟囔了一句「已经在排期了」。老板满意地挂了电话。'],
+ ['梦中解题','爆卷遇宕机，基础产出变为 950。','接口断了。好在昨晚的梦里，你已经把这道题手写了一遍。'],
+ ['睡后顿悟','爆卷产出 ×1.8，宕机仍为零。','睡前写了八百行，醒来发现两行就够了。'],
+ ['深度睡眠','体力 +50（上限 100），接顿悟爆卷 ×2.25。','这一觉睡得真沉。闹钟响之前，你先醒了。']
+]
+function use(x,i){
+ if(end(x)||x.used!==null&&!(x.used===4&&x.hand[i]===3)||x.hand[i]===undefined||x.hand.length>3)return
+ x.combo=x.used===4; x.used=x.hand.splice(i,1)[0]
+ if(x.used===4){x.rest=Math.min(50,100-x.e);x.e+=x.rest}
+}
+const rivals=[
+ ['睡觉仙人','前期多睡，后期靠预知梦精准出手，偏爱低工时蹲守。'],
+ ['小报告精','你连续大睡两轮后，对手花 10 体力举报。再大睡加 800 需求，不与查岗叠加。换行动或梦话汇报可躲，每局最多两次。'],
+ ['压线狂魔','前 10 轮囤深度睡眠和睡后顿悟，最后 5 轮集中爆卷。'],
+ ['卷王','有体力就爆卷，否则大睡，不用牌。'],
+ ['老板心腹','知道每次查岗，平时攒体力，老板一来就演示。'],
+ ['内部消息哥','有机会提前认出模型发布，常在风声相反时大睡。'],
+ ['AGI 信徒','押注大突破。前九轮除非出现过 +1 更新，否则一直睡。'],
+ ['职场老油条','临近交付优先用低工时收尾，风险大时用梦话汇报挡需求。'],
+ ['AI 原生员工','每次模型升级多吃约一半增益，爆卷遇宕机额外掉 20 体力。'],
+ ['奋斗逼','抢跑交付。若比你早且在最后一轮之前完成，老板把你的目标提高 30%，仅一次。']
+]
+function auto(x,mode,deck){
+ if(end(x))return
+ const event=deck[x.t],before=x.p
+ let h=event.h
+ if(mode===5&&event.tip){
+  if(event.k===0)h=0
+  else if(h===0)h=x.e<50?2:1
+ }
+ const play=id=>{
+  let i=x.hand.indexOf(id)
+  if(i<0)return false
+  use(x,i)
+  return x.used===id
+ }
+ let a
+ if(mode===3)a=bot(x)
+ else if(mode===4){
+  if(event.k===1){
+   if(x.e<35)play(4)
+   a=x.e>=35?1:2
+   if(a===1)play(3)
+  }else a=h===2||x.t===14?2:0
+ }
+ else if(mode===6&&!x.breakthrough&&x.t<9){a=0;play(1)}
+ else if(mode===7){
+  if(h!==1&&play(0))h=event.k
+  const close=x.g-x.p<=5.5*x.m
+  a=h===1&&x.e>=35?1:close||h===2||x.t>=12?2:0
+  if(a===1)play(3)
+  else play(1)
+ }
+ else if(mode===9){
+  if(x.e<35&&h!==2)play(4)
+  a=h===2?2:x.e>=35?1:0
+  if(a===1){if(!play(3))play(2)}
+  else play(1)
+ }
+ else if(mode===8&&h===0&&x.e>=35){a=1;play(2)}
+ else if(mode===5&&h===0&&x.t<14){a=0;play(1)}
+ else if(mode===0&&x.t<6&&h!==1){a=0;play(1)}
+ else if(mode===2&&x.t<10){
+  if(h===0||x.t<3&&h!==1){a=0;play(1)}
+  else if(h===1&&x.e>=35&&x.t<8)a=1
+  else a=2
+ }else{
+  if(!(mode===2&&x.hand.includes(4)&&x.hand.includes(3)&&h!==2)&&(h!==1||mode===0)&&play(0))h=deck[x.t].k
+  if(h===1||mode===2&&h!==2){
+   if(x.e<35||mode===2&&x.hand.includes(3))play(4)
+   a=x.e>=35?1:0
+   if(a===1){if(!play(3))play(2)}
+  }else if(h===2||x.t===14||mode===0&&x.t>=9)a=2
+  else a=0
+  if(a!==1)play(1)
+ }
+ const used=x.used
+ step(x,a,deck)
+ if(event.k===0){
+  if(event.up===100)x.breakthrough=true
+  if(mode===8)x.m+=Math.round(event.up/2)
+ }
+ if(mode===8&&a===1&&event.k===2)x.e=Math.max(0,x.e-20)
+ const order=mode===2?[3,4,0,2,1]:[0,3,1,4,2]
+ x.hand.sort((a,b)=>order.indexOf(a)-order.indexOf(b))
+ if(mode===2&&x.hand.length>3&&x.hand.includes(4)&&x.hand[2]===3)x.hand.splice(2,1)
+ x.hand.length=Math.min(3,x.hand.length)
+ x.action=names[a]+(used===null?'':' · '+(x.comboNote?'深度睡眠 + ':'')+cards[used][0])
+ x.trace??=[]
+ x.trace.push({a,k:event.k,action:x.action,gain:x.p-before,h:event.h,m:x.m})
+}
+function warning(x,b,mode){
+ return mode===1&&!end(b)&&b.e>=10&&b.reports<2&&x.streak>=2
+}
+function duel(x,b,mode,a,deck){
+ const report=warning(x,b,mode),shield=x.used===1,fee=x.g
+ if(report){b.e-=10;b.reports++}
+ if(!end(b))auto(b,mode,deck)
+ step(x,a,deck)
+ x.streak=report||a!==0?0:(x.streak||0)+1
+ if(report){
+  let caught=a===0&&!shield&&x.g===fee
+  if(caught)x.g+=800
+  x.log[0]+='\n举报 · '+(caught?'需求 +800':shield?'梦话挡下':a!==0?'扑空':'查岗已罚，不叠加')
+ }
+ if(mode===9&&win(b)&&b.t===x.t&&b.t<15&&!win(x)&&!x.raised){
+  x.raised=true
+  x.g=Math.round(x.g*1.3)
+  x.log[0]+='\n同事提前交付，老板上调目标 30%！'
+ }
+ x.log[0]+='\n匿名同事 · '+(b.t<x.t?'已交付':b.action+' +'+b.trace.at(-1).gain)
+ if(end(x))while(!end(b))auto(b,mode,deck)
+}

@@ -1,0 +1,7 @@
+{
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.160.1"
+  }
+}

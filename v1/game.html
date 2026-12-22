@@ -1,0 +1,107 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>大睡模拟器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#b9a3e2 1px,transparent 1.5px) 0 0/12px 12px,#e4d8ff;color:#291939;font: bold 16px system-ui;min-height:100svh;display:grid;place-items:center}
+main{width:min(1060px,94vw);padding:18px 0}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:clamp(26px,4vw,44px);letter-spacing:-2px;transform:rotate(-3deg);text-shadow:2px 3px white,4px 5px #ffa078}em{font:bold italic 15px system-ui;letter-spacing:1px;margin-left:16px}
+section{display:grid;grid-template-columns:1.85fr 1fr;gap:16px;margin:20px 0 16px}
+button,aside,article,dialog{border:3px solid #291939;border-radius:22px;background:#fff9e9;color:inherit;box-shadow:0 5px #291939}
+button{cursor:pointer;font:inherit;padding:8px 15px;transition:.12s;box-shadow:0 3px #291939}
+button:hover:enabled{transform:translateY(-3px)}button:active:enabled{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.5;cursor:not-allowed}
+article{position:relative;overflow:hidden;background:#533560 url(art/room.png) center top/100% 200% no-repeat;aspect-ratio:1.51;align-self:center}
+#badge,#pop{position:absolute;left:4%;top:6%;padding:7px 15px;background:#ffda61;border:3px solid;border-radius:16px;transform:rotate(-4deg);box-shadow:2px 3px}
+#pop{left:auto;right:5%;background:white;transform:rotate(5deg);animation:bob 2s infinite alternate}
+@keyframes bob{to{translate:0 6px}}
+#news{position:absolute;bottom:3%;left:3%;width:94%;background:#271734ed;color:white;font-size:15px;box-shadow:none;border-color:#fff9e9;text-align:left}
+aside{padding:6% 7%;display:flex;flex-direction:column;justify-content:space-evenly;gap:12px}
+strong{font-size:26px}small{font-size:14px;color:#665476}meter{display:none}
+.bar{height:21px;background:#ebdfd8;border:2px solid;border-radius:20px;overflow:hidden;margin-top:6px}
+i{display:block;height:100%;transition:width .3s;background:#68dfb2;box-shadow:inset 0 4px #ffffff66}
+#energy{background:#ffca43}
+#boss{background:#ffe4cf;border-radius:13px;padding:10px;font-size:14px}
+footer{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+footer button{padding:10px 2px 14px;font-size:21px;box-shadow:inset 0 5px #ffffff70,inset 0 -6px #0001,0 5px #291939}
+footer small{display:block;color:inherit;margin-top:4px}
+dialog{width:min(420px,93vw);padding:24px;line-height:1.6;color:#291939}dialog::backdrop{background:#231431aa}h2{margin:0}dialog button{background:#ffda61}#content{white-space:pre-line;max-height:55vh;overflow:auto;margin:14px 0}
+@media(max-width:850px){main{max-width:600px}section{grid-template-columns:1fr;gap:12px;margin:14px 0}aside{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:9px;font-size:13px}strong{font-size:17px}#boss,#model{grid-column:1/-1}#boss{padding:6px}em{display:none}footer{grid-template-columns:repeat(6,1fr);gap:9px}footer button{grid-column:span 2;font-size:16px}footer button:nth-child(n+4){grid-column:span 3}small,footer small,#news,#badge,#pop{font-size:12px}nav button{font-size:13px;padding:7px}#news{padding:6px 9px}#badge,#pop{padding:4px 8px}}
+</style>
+<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=help>玩法</button><button id=reset>新一局</button></nav></header>
+<section><article id=room><div id=badge></div><div id=pop></div><button id=news></button></article>
+<aside><div id=model class=row></div>
+<div><div class=row>项目进度 <strong id=pct></strong></div><div class=bar><i id=progress></i></div><small id=points></small></div>
+<div><div class=row>体力 <strong id=e></strong></div><div class=bar><i id=energy></i></div><small id=eff></small></div>
+<div id=boss></div><small id=hours></small><small id=remaining></small></aside></section>
+<footer></footer></main>
+<dialog><h2></h2><div id=content></div><nav></nav></dialog>
+<script>
+const $=s=>document.querySelector(s), d=$('dialog')
+const actions=[['🌙 小睡',1,20,0,'#ceb4ff'],['🛏️ 大睡',3,55,0,'#ffb3cd'],['💤 睡到明天',6,100,0,'#a6daff'],['💻 小卷',1,-15,80,'#83ecc6'],['🔥 大卷',2,-40,96,'#ff9976']]
+const fresh=()=>({t:0,e:100,p:0,g:10000,m:1,w:0,weighted:0,working:false,log:['老板：30 天交付，越快越好。信我。']})
+let s,world
+function make(){
+ let a={}
+ for(let j=0;j<5;j++){let r=Math.random();a[6*(1+6*j+Math.floor(Math.random()*6))]=r<.5?.25:r<.8?.8:r<.95?2.5:8}
+ return a
+}
+const rate=e=>e>=80?1.2:e>=50?1:.75, win=x=>x.p>=x.g, end=x=>win(x)||x.t>=180
+function step(x,k){
+ let [name,n,c,b]=actions[k],events=[],old=x.p,delta=0
+ if(end(x)||x.e+c<0)return []
+ x.working=!!b
+ for(let j=0;j<n&&!end(x);j++){
+ x.t++
+ if(b){x.p=Math.round((x.p+b*x.m*rate(x.e))*1000)/1000;x.w+=4;x.weighted+=4*x.m}
+ x.e=Math.min(100,x.e+c/n)
+ if(end(x))break
+ if(x.t===60||x.t===120){
+ if(x.p>=x.g/2){x.g+=2000;events.push('老板：进度这么快？顺便做个 App 吧。目标 +2000 → '+x.g)}
+ else events.push('老板：抓紧啊。\n成功躲过加需求！')}
+ delta+=world[x.t]||0
+ }
+ if(delta){x.m=+(x.m+delta).toFixed(2);events.push((delta>=8?'技术爆炸！':delta>=2.5?'重大突破！':delta>=.8?'常规升级！':'优化了道歉语气。')+' AI +'+delta+' → ×'+x.m+'\n用新模型重做，过去的工作能少花 '+(x.w-x.weighted/x.m).toFixed(1)+' 小时。')}
+ x.log.unshift('第 '+Math.ceil(x.t/6)+' 天 · '+name.split(' ').pop()+'  工作量 +'+Math.round(x.p-old),...events)
+ return events
+}
+function popup(title,msg,buttons){
+ $('h2').textContent=title;$('#content').textContent=msg
+ let nav=$('dialog nav');nav.replaceChildren()
+ for(let [txt,fn] of buttons){let el=document.createElement('button');el.textContent=txt;el.onclick=()=>{d.close();if(fn)fn()};nav.append(el)}
+ d.showModal();$('#content').scrollTop=0
+}
+function finish(){
+ let a=fresh();while(!end(a))step(a,a.e>=60?4:a.e>=40?3:a.e>=25?0:1)
+ let diff=a.w-s.w
+ popup(win(s)?(s.w<=120?'大睡仙人！':'按时交付！'):'一觉睡过了…',
+ '你完成了 '+Math.floor(s.p)+' / '+s.g+' 点\n睡眠 '+(4*s.t-s.w)+' h　工作 '+s.w+' h\n\n同局卷王 · '+(win(a)?'已交付':'未交付')+'　工作 '+a.w+' h\n'+Math.floor(a.p)+' / '+a.g+' 点\n\n'+(win(a)&&win(s)?'牛马指数 '+Math.round(100*s.w/a.w)+'%\n你比卷王'+(diff>=0?'少':'多')+'卷了 '+Math.abs(diff)+' 小时。':win(s)?'卷王还在加班，你已经下班了。':'老板：模型可以延期，你不行。'),[['同局重试',()=>start(true)],['新时间线',()=>start(false)]])
+}
+function draw(){
+ $('#room').style.backgroundPosition=s.working?'center bottom':'center top'
+ $('#badge').textContent='第 '+Math.min(30,1+Math.floor(s.t/6))+' 天 · '+(s.t===180?24:String(s.t%6*4).padStart(2,'0'))+':00'
+ $('#pop').textContent=s.working?'卷起来了！':'Z z z …'
+ $('#news').textContent=end(s)?'查看结算 →':'动态 › '+s.log[0]
+ $('#model').innerHTML='🤖 当前 AI 效率 <strong>×'+s.m.toFixed(2)+'</strong>'
+ let p=Math.min(100,s.p*100/s.g)
+ $('#pct').textContent=Math.floor(p)+'%';$('#progress').style.width=p+'%'
+ $('#points').textContent=Math.floor(s.p)+' / '+s.g+' 点'
+ $('#e').textContent=Math.round(s.e)+'/100';$('#energy').style.width=s.e+'%'
+ $('#eff').textContent='工作效率 '+Math.round(rate(s.e)*100)+'%'
+ $('#boss').textContent=s.t>=120?'老板已下班，放心冲刺！':'第 '+(s.t<60?10:20)+' 天末查岗 · 达 50% 加 2000 点需求'
+ $('#hours').textContent='睡眠 '+(s.t*4-s.w)+'h · 工作 '+s.w+'h'
+ $('#remaining').textContent='距交付 '+(720-4*s.t)+'h'
+ $('footer').replaceChildren()
+ actions.forEach(([name,n,c,b,col],k)=>{
+ let btn=document.createElement('button'),v={...s,log:[]}
+ step(v,k)
+ btn.disabled=end(s)||s.e+c<0;btn.style.background=col
+ btn.innerHTML=name+'<small>'+(btn.disabled?n:v.t-s.t)*4+'h · 体力 '+(c>0?'+':'')+(btn.disabled?c:Math.round(v.e-s.e))+'</small><small>'+(b?(btn.disabled?'先睡一觉':'预计 +'+Math.round(v.p-s.p)+' 点'):s.e===100?'体力已满':'恢复至 '+Math.round(v.e))+'</small>'
+ btn.onclick=()=>{let ev=step(s,k);save();draw();if(end(s))finish();else if(ev.length)popup('突发快讯！',ev.join('\n\n'),[['收到，继续']])}
+ $('footer').append(btn)
+ })
+}
+function save(){try{localStorage.sleepDemo=JSON.stringify({s,world})}catch{}}
+function start(same){s=fresh();if(!same)world=make();save();draw()}
+$('#reset').onclick=()=>popup('重新开始？','当前进度将被覆盖。',[['取消'],['新时间线',()=>start(false)]])
+$('#news').onclick=()=>end(s)?finish():popup('打工日志',s.log.join('\n\n'),[['返回']])
+$('#help').onclick=()=>popup('少卷一点，按时交付','30 天内完成项目，和同一时间线上的卷王比工时。\n\n每 6 天随机一次更新，行动结束自动换模型。睡觉不会增加发布概率。每 4 小时按体力结算，80 起效率 120%，50 起 100%，更低 75%。\n\n第 10、20 天末进度达到一半，老板会追加需求。提前交付直接获胜。点击动态可回顾日志。',[['懂了，开睡']])
+try{({s,world}=JSON.parse(localStorage.sleepDemo))}catch{}
+if(!s)start(false);else{draw();if(end(s))finish()}
+</script></html>

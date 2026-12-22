@@ -1,0 +1,366 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>大睡模拟器 · 工位生存记</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 15%,#66533b,transparent 70%),repeating-linear-gradient(92deg,#291e18 0,#30221a 3px,#291f19 15px);color:#ffeaca;font:600 15px/1.45 system-ui,"PingFang SC",sans-serif}
+main{width:min(1240px,96%);margin:14px auto 30px}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:12px}
+h1{font-size:clamp(23px,3vw,38px);line-height:1.3;letter-spacing:1px;transform:skew(-7deg);margin:0;color:#ffdf94;text-shadow:1px 2px #a8361a,2px 4px #23140d}
+h1 em{font:italic bold 13px Georgia;color:#f8e4bf;letter-spacing:0;margin-left:18px}
+button{font:inherit;cursor:pointer;border:1px solid #402517;border-radius:8px;background:#ffedc5;color:#392318;padding:7px 11px;box-shadow:0 3px #492c19;transition:filter .12s}
+button:hover:enabled{filter:brightness(1.12)}button:active:enabled{translate:0 2px}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #ff9443;outline-offset:2px}
+header button,#rival button{background:#423325;color:#ffe5ba;border:1px solid #987553;box-shadow:0 2px #251910;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,2.23fr) minmax(322px,1fr);gap:16px}
+#room{position:relative;aspect-ratio:1.5;container-type:inline-size;background:url(art/office.png) center/cover;border-radius:16px 16px 0 0;box-shadow:inset 0 0 0 1px #ffdda060;overflow:hidden}
+#calendar{position:absolute;top:26%;left:18.35%;height:11.7%;width:9.3%;padding:0;transform:rotate(4deg);border:0;border-radius:1px;background:linear-gradient(110deg,#ffe7b7,#e7c392);color:#ad2c17;font:1000 6.1cqw/1 system-ui;box-shadow:0 .4cqw #a57444}
+.late #calendar{color:#fff0bb;background:#ba311e}
+#badge{position:absolute;left:2%;top:3%;background:#382218ed;color:#ffe3a6;border:1px solid #eec284;border-radius:6px;padding:4px 9px;font-size:clamp(11px,1.8cqw,17px)}
+footer{position:absolute;bottom:0;left:3%;width:94%;height:31%;display:flex;gap:2%}
+footer button{flex:1;padding:0;background:transparent;border:none;box-shadow:none;position:relative}
+footer button:hover:enabled,footer button:focus-visible{box-shadow:inset 0 0 0 4px #ffda7e,inset 0 0 30px #ffda7e;border-radius:6%}
+footer button:disabled{background:#26160793;opacity:1}
+footer b{position:absolute;top:34%;left:6%;width:88%;background:#281e16e8;color:white;padding:5px}
+#costs{display:grid;grid-template-columns:repeat(3,1fr);color:#ffdfac;text-align:center;background:#412919;border-radius:0 0 12px 12px;border-bottom:3px solid #1a110e;font-size:13px}
+#costs div{padding:6px 2px;border-right:1px solid #785238}
+#costs small{display:block;color:#ffedcd;font-size:12px}
+aside{display:flex;flex-direction:column;gap:10px;background:repeating-linear-gradient(#f9e8bf 0 25px,#ead4ae 25px 26px);padding:16px;border-radius:10px;color:#41291e;box-shadow:0 5px #98734a,0 9px 18px #170d0755}
+#remaining{font-size:18px;font-weight:900}#pop,.late #remaining{color:#ae311d}
+#hint{font-size:15px;font-weight:800}#count{font-size:12px}
+#bulletin{background:#ffcf68;padding:10px 12px;box-shadow:1px 3px 4px #4c22052b;transform:rotate(-1deg);border-radius:2px}
+#jobs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#jobs button{font-size:14px;text-align:left;padding:6px}
+#jobs button:last-child:nth-child(odd){grid-column:span 2}
+#jobs button[aria-pressed=true],.selected{background:#3a604e;color:#fff6d2}
+#jobs small{display:block;font-size:11px}#target{font-size:13px}#tech{font-size:12px;display:flex;flex-wrap:wrap;gap:4px}
+#tech b{background:#edd4a3;padding:3px;border-radius:4px}#tech .on{background:#51683e;color:white}#tech .off{text-decoration:line-through}#tech strong{font-size:15px;color:#a53219;display:block;width:100%}
+#scout,#ledger{font-size:13px;padding:5px 9px}
+#news{width:100%;text-align:left;font-size:13px;white-space:pre-line;background:#39261a;color:#f7e1bc;border:1px solid #966c41;margin-top:8px}
+#rival{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0;font-size:14px}
+#stats{flex:1;min-width:155px}#alert{color:#ffc976}
+#hand{display:flex;gap:9px;flex-wrap:wrap}
+#hand button,.suspect{display:flex;align-items:center;text-align:left;gap:7px;flex:1;padding:5px;min-width:128px}
+#hand small,.suspect small{display:block;font-size:12px}
+#boost{font-size:13px;color:#973520}
+.pic{display:block;aspect-ratio:1;background-size:306% 204%;border-radius:8px;box-shadow:0 2px 3px #20120655;flex-shrink:0}
+#hand .pic,.suspect .pic,#rival .pic{width:50px}
+#meters{display:flex;gap:7px;justify-content:space-between}
+#meters button{flex:1;padding:2px;border:none;font-size:12px;background:#3e3326;color:#ffedca;box-shadow:none}
+#meters .pic{margin:0 0 3px}
+dialog{width:min(94vw,465px);border:3px solid #432816;color:#3f291a;background:#ffedca;border-radius:15px;padding:17px}
+dialog::backdrop,#scene{background:#1e120cd9}
+h2{margin:0}#content{white-space:pre-line;max-height:60vh;overflow:auto;margin:14px 0}
+#content>.pic{width:min(100%,32vh);margin:6px auto 14px}
+.suspect{width:98%;margin:7px auto}dialog nav button{background:#ffc459}
+#scene:not([hidden]){position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;cursor:pointer}
+#scene>div{background:var(--accent);color:#312013;border:4px solid #21120a;border-radius:18px;padding:12px;width:min(92vw,460px);box-shadow:6px 7px #ffe3ad;transform:rotate(-1deg)}
+#scene .pic{width:min(40vh,75vw);margin:5px auto}
+#scene b{font-size:24px}#scene p{margin:6px 0}#scene strong{display:block;background:#332218;color:#fff2cd;padding:8px;border-radius:8px;font-size:14px}
+#scene span{margin-top:18px}
+@media(max-width:880px){main{max-width:680px}.layout{display:flex;flex-direction:column;gap:9px}aside{padding:11px;gap:8px}h1 em{display:none}header nav{gap:4px}header button{font-size:12px;padding:5px}#costs,#costs small{font-size:11px}#meters button{max-width:100px}#rival{font-size:12px}#hint{font-size:14px}#news{font-size:12px}#hand button{font-size:12px}#hand .pic{width:39px}#remaining{font-size:16px}}
+#room[data-turn="0"]{background-image:url(art/turn0.png)}
+#room[data-turn="1"]{background-image:url(art/turn1.png)}
+#room[data-turn="2"]{background-image:url(art/turn2.png)}
+body{min-height:100vh;margin:0;padding-top:1px}
+.spot{position:absolute;border:0;background:none;box-shadow:none}
+.spot:hover,.spot:focus-visible{outline:2px dashed #ffe392;background:#fff2ac22}
+#scene{overflow:auto;max-height:100dvh}
+@media(max-width:500px){#rival{gap:5px}#rival button{padding:6px;font-size:12px}#rival .pic{width:36px}#stats{min-width:110px}#scene .pic{width:min(33vh,70vw)}#scene b{font-size:20px}}
+.sheet1{background-image:url(art/states/01.png)}
+.sheet2{background-image:url(art/states/02.png)}
+.sheet3{background-image:url(art/states/03.png)}
+.sheet4{background-image:url(art/states/04.png)}
+.sheet5{background-image:url(art/states/05.png)}
+.sheet6{background-image:url(art/states/06.png)}
+.sheet7{background-image:url(art/states/07.png)}
+.sheet8{background-image:url(art/states/08.png)}
+.sheet9{background-image:url(art/states/09.png)}
+.sheet10{background-image:url(art/states/10.png)}
+.sheet11{background-image:url(art/states/11.png)}
+.sheet12{background-image:url(art/states/12.png)}
+.sheet13{background-image:url(art/states/13.png)}
+.sheet14{background-image:url(art/states/14.png)}#rig{font-size:12px;background:#354c41;color:#fff1c9;border-radius:7px;text-align:left;padding:6px 10px}
+.machine{position:relative;width:min(29vh,53vw,232px);margin:8px auto;isolation:isolate;border-radius:13px;overflow:hidden;background:#35251b}
+.machine .pic,#scene .machine .pic{width:100%;margin:0}
+.machine .prior{position:absolute;inset:0;z-index:1}
+.machine .gear{position:absolute;left:4%;top:72%;width:26%;height:24%;display:grid;place-content:center;border-radius:20%;color:#251c11;font:900 18px monospace;border:2px solid #462719;box-shadow:inset 0 3px #ffe6a7,0 3px #442515;background:linear-gradient(145deg,#ffdb79,#ce632a);z-index:2}
+.machine .g1{left:37%}.machine .g2{left:70%}
+.machine .beam{position:absolute;inset:0;background:linear-gradient(transparent 30%,#64fbd99c 48%,white 50%,#78ebff88 52%,transparent 70%);z-index:3;opacity:0}
+.pair{display:flex;gap:10px;justify-content:center;text-align:center;font-size:13px}
+.pair .machine{width:min(34vw,21vh,176px)}
+.pair>div{flex:1}
+.pair small{display:block}
+@media(prefers-reduced-motion:no-preference){
+.run .prior{animation:replaced 1.3s steps(1,end) both}
+.run .beam{animation:scan 1.15s .13s}
+.run .install{animation:snap .76s .32s cubic-bezier(.21,.85,.32,1.3) both}
+.run .drop{animation:drop .86s .47s ease-in both}
+@keyframes replaced{0%{visibility:visible}56%,100%{visibility:hidden}}
+@keyframes scan{0%{translate:0 -80%;opacity:0}30%,70%{opacity:1}100%{translate:0 80%;opacity:0}}
+@keyframes snap{from{translate:0 -420%;rotate:-70deg}to{translate:0 0;rotate:0deg}}
+@keyframes drop{0%{translate:0 0}30%{translate:0 -55%;rotate:30deg}100%{translate:0 180%;rotate:110deg;visibility:hidden}}
+}
+.machine:not(.run) .prior,.machine:not(.run) .drop{display:none}
+@media(prefers-reduced-motion:reduce){.run .prior,.run .drop{display:none}}
+</style>
+<main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
+<div class=layout><div><article id=room><span id=badge></span><button id=calendar aria-label="截止日历"></button><footer></footer></article>
+<div id=costs></div><button id=news></button></div>
+<aside><div class=line><span id=remaining></span><b id=pop></b></div>
+<div id=meters></div>
+<div id=bulletin><div id=hint></div><small id=count></small></div>
+<div class=line><button id=scout></button><button id=ledger>技术账本</button><span id=model></span></div>
+<div id=target></div><div id=jobs></div><div id=tech></div><button id=rig></button>
+<div id=boost></div><div id=hand></div></aside></div>
+<div id=rival><div id=mystery></div><button id=choose></button><small id=stats></small><span id=alert></span><button id=observe>看行动</button><button id=history>对局记录</button></div></main>
+<div id=scene hidden role=status></div><dialog><h2></h2><div id=content></div><nav></nav></dialog>
+<script src="engine.js"></script>
+<script>
+const $=q=>document.querySelector(q),d=$('dialog')
+let s,world,b,mode=0
+function pic(sheet,n){
+ return '<i aria-hidden="true" class="pic sheet'+sheet+'" style="background-position:'+([1,50,99][n%3])+'% '+(n<3?1.6:98.4)+'%"></i>'
+}
+const photo=i=>i<5?pic(13,i+1):pic(14,i-5)
+function robotTier(x){
+ const model=[100,135,205,300,400].filter(v=>x.m>=v).length-1
+ return Math.max(model,stage(x),x.native[1]===3500?3:x.native[1]?2:0)
+}
+function machine(x,prev){
+ const n=stage(x),was=prev?stage(prev):n
+ let html='<div class="machine '+(prev&&!fast?'run':'')+'">'+pic(7,robotTier(x))
+ if(prev)html+='<div class="prior">'+pic(7,robotTier(prev))+'</div><div class="beam"></div>'
+ for(let i=0;i<Math.max(n,was);i++)
+  html+='<div class="gear g'+i+' '+(i>=n?'drop':i>=was?'install':'')+'" style="animation-delay:'+(0.32+i*.09)+'s">'+['&lt;/&gt;','⚙','⚡'][i]+'</div>'
+ return html+'</div>'
+}
+function rigTitle(x){
+ return ['原型机','双臂','协作','多臂','超频'][robotTier(x)]+' · '+(x.native[1]===3500?'全部内置':(x.native[1]?'半数内置 · ':'')+'外挂 '+stage(x)+'/3')
+}
+function compareBots(x,prev){
+ const waiting={...x,done:[0,0,0,0]}
+ const oldWait=prev?{...prev,done:[0,0,0,0]}:null
+ return '<div class="pair"><div>你的机器人'+machine(x,prev)+'自研 '+x.done[1]+' 点<small>清理 '+(x.hDebt??'未记录')+' 点</small></div><div>假如一直等'+machine(waiting,oldWait)+'自研 0 点<small>清理 0 点</small></div></div>'
+}
+function rigInfo(){
+ const full=s.native[1]===3500
+ popup('机器人装配台',rigTitle(s)+'\n模型 ×'+s.m/100+'　自研 +'+efficiency(s)+'%\n\n'+(full?'同一台机器人，两份开发账单。右边只比较 Harness 投入，未模拟等待时的查岗或其他收益。':'自研到 1000、1750、3500 点，依次装上脚本、工作流和自动执行模块。模型更新提升核心倍率，官方内置会卸下多余外挂。')+'\n\n累计提效 +'+s.bonus+' 点。',[['返回']])
+ $('#content').insertAdjacentHTML('afterbegin',full?compareBots(s):machine(s))
+}
+$('#rig').onclick=rigInfo
+
+function office(){
+ $('#rig').textContent='装配台　'+rigTitle(s)+'　›'
+ $('#room').dataset.turn=s.t?s.last:'start'
+ const rounds=15-s.t
+ if(!$('.spot')){
+ for(const [i,name,left,top,w,h] of [[0,'体力',31,13,25,25],[1,'需求卷',78,11,20,27],[2,'桌面 AI',81,40,18,24],[3,'压力',32,39,24,20],[4,'老板',60,8,16,13],[5,'猫咪',1,40,16,15]]){
+ const el=document.createElement('button');el.className='spot';el.setAttribute('aria-label',name)
+ el.style.cssText='left:'+left+'%;top:'+top+'%;width:'+w+'%;height:'+h+'%'
+ el.onclick=()=>{
+ if(i===2){rigInfo();return}if(i<5){$('#meters').children[i].click();return}
+ const n=s.hit&&s.last===0?5:s.e<35?4:s.last===1?2:0
+ popup('工位猫','本月全勤。工时 0 小时。',[['继续摸鱼']])
+ $('#content').insertAdjacentHTML('afterbegin',pic(8,n))
+ }
+ $('#room').append(el)
+ }
+ }
+ const pressure=Math.min(5,Math.max(0,Math.ceil((s.g-s.p)/Math.max(1,rounds)/(s.m/100)/450)-1)+(rounds<=3&&!win(s)?2:0))
+ const qty=s.p/s.g
+ const indices=[
+  [1,s.e===0?5:4-Math.floor(s.e/21),'体力 '+s.e,'体力上限 100，爆卷消耗 35，大睡恢复 50，蹲守恢复 15。'],
+  [6,win(s)?4:/需求 \+[1-9]|上调目标/.test(s.log[0])?5:Math.floor(qty*4),'完成 '+Math.floor(qty*100)+'%',s.p+' / '+s.g+' 点。'+audit(s)],
+  [7,s.t&&world[s.t-1].k===2?5:robotTier(s),'AI ×'+s.m/100,'模型效率 ×'+s.m/100+'，自研额外 +'+efficiency(s)+'%。宕机只影响当轮。'],
+  [2,pressure,['松弛','起疑','紧绷','冷汗','焦虑','冒烟'][pressure],'压力随每轮剩余任务和模型能力变化，只影响表情。'],
+  [4,warning(s,b,mode)?5:Math.min(5,Math.floor(s.t/3)),'老板',warning(s,b,mode)?'举报预警！再大睡可能增加 800 点需求。':'越临近交付，老板盯得越紧。这个距离不预测查岗。']
+ ]
+ const bar=$('#meters');bar.replaceChildren()
+ for(const [sheet,n,label,desc] of indices){
+  const el=document.createElement('button')
+  el.innerHTML=pic(sheet,n)+label
+  el.onclick=()=>{if(sheet===7){rigInfo();return}popup(label,desc,[['返回']]);$('#content').insertAdjacentHTML('afterbegin',pic(sheet,n))}
+  bar.append(el)
+ }
+ $('#mystery').innerHTML=end(s)?photo(mode):pic(13,0)
+ $('#calendar').textContent=rounds
+ $('#calendar').onclick=()=>{popup('交付日历','剩 '+rounds+' 回合，每回合两天。点主角、纸卷、老板或机器人查看细节。已工作 '+s.w+' 小时。',[['返回']]);$('#content').insertAdjacentHTML('afterbegin',pic(11,win(s)?5:Math.min(4,Math.floor(s.t/3))))}
+}
+function panel(k,a,id,combo){
+ if(combo&&k!==2&&a===1)return pic(10,5)
+ if(k===0)return pic(12,a===0?1:0)
+ if(k===1)return id===1&&a!==1?pic(12,3):a===1?pic(4,4):pic(12,2)
+ if(a===1)return pic(12,id===2?5:4)
+ return a===0?pic(8,0):pic(3,2)
+}
+function popup(title,msg,buttons){
+ $('h2').textContent=title;$('#content').textContent=msg
+ let nav=$('dialog nav');nav.replaceChildren()
+ for(let [txt,fn] of buttons){let el=document.createElement('button');el.textContent=txt;el.onclick=()=>{d.close();if(fn)fn()};nav.append(el)}
+ d.showModal();$('#content').scrollTop=0
+}
+const say=['实验室全员发了个 👀','老板突然问「在吗？」','机房的猫趴上了路由器']
+function clues(){
+ return (b.trace||[]).map(({h,k,action,gain,m},i)=>'第 '+(i+1)+' 轮 · 风声 '+types[h]+' → '+types[k]+'\n同事 '+action+' · +'+gain+' 点 · AI ×'+m/100).reverse().join('\n\n')||'还没出招。等几轮，看看谁总能踩准老板来的时间。'
+}
+function choose(){
+ if(end(s))return finish()
+ popup('猜猜同事是谁','点选一个身份，结算前可改猜。猜对不影响交付。',[['返回'],['看行动',inspect]])
+ rivals.forEach(([n,desc],i)=>{
+  const el=document.createElement('button')
+  el.className='suspect'+(s.guess===i?' selected':'')
+  el.innerHTML=photo(i)+'<div>'+(s.guess===i?'✓ ':'')+n+'<small>'+desc+'</small></div>'
+  el.onclick=()=>{s.guess=i;d.close();draw()}
+  $('#content').append(el)
+ })
+}
+function inspect(){
+ popup('同事观察簿',clues(),[['返回'],[end(s)?'看结算':'猜身份',choose]])
+}
+$('#observe').onclick=inspect
+$('#choose').onclick=choose
+function finish(){
+ const result=!win(s)?(win(b)?'对手先交付了':'双双逾期'):!win(b)||s.w<b.w?'你赢了！':s.w===b.w?'工时平局':'已交付，对手更省工'
+ const score=x=>x.p+'/'+x.g+' 点 · '+x.w+'h · '+(win(x)?'第 '+2*x.t+' 天交付':'超时')
+ const verdict=s.guess==null?'本局未猜':s.guess===mode?'猜中了！':'你猜的是「'+rivals[s.guess][0]+'」'
+ const count=f=>b.trace.filter(f).length
+ const evidence='大睡 '+count(c=>c.a===0)+' 次 · 查岗时爆卷 '+count(c=>c.k===1&&c.a===1)+'/'+count(c=>c.k===1)+' 次 · 模型发布时大睡 '+count(c=>c.k===0&&c.a===0)+' 次'
+ popup(result,audit(s)+'\n同事 · '+audit(b)+'\n\n'+'揭晓 · '+rivals[mode][0]+'　'+verdict+'\n'+rivals[mode][1]+'\n'+evidence+'\n\n你 · '+score(s)+'\n同事 · '+score(b)+(b.reports?'\n举报 '+b.reports+' 次':'')+(s.raised?'\n全组目标上调 30%':'')+'\n\n'+s.log[0],[['复盘',inspect],['同局重试',()=>start(true)],['新一局',()=>start(false)]])
+ $('#content').insertAdjacentHTML('afterbegin',photo(mode))
+}
+let busy=false,fast=matchMedia('(prefers-reduced-motion: reduce)').matches
+try{fast=JSON.parse(localStorage.quickSleep??String(fast))}catch{}
+function label(){ $('#fast').textContent=fast?'演出关':'演出开' }
+label()
+$('#fast').onclick=()=>{fast=!fast;label();try{localStorage.quickSleep=JSON.stringify(fast)}catch{}}
+function act(a){
+ if(busy||end(s)||s.hand.length>3||a===1&&s.e<35)return
+ busy=true
+ const {k,up}=world[s.t],old={...s,done:[...s.done],native:[...s.native],hand:[...s.hand]},box=$('#scene'),late=s.t>=12
+ const debtBefore=s.need[3]
+ duel(s,b,mode,a,world)
+ const built=stage(s)>stage(old),native=s.native[1]>old.native[1],full=native&&s.native[1]===3500
+ const upgrade=built||k===0
+ if(old.t===0||s.hDebt!=null||!old.native[1])s.hDebt=(old.hDebt||0)+(native?s.need[3]-debtBefore:0)
+ try{localStorage.sleepV7=JSON.stringify({s,world,b,mode})}catch{}
+ const points=s.p-old.p,fee=s.g-old.g
+ const lines=[
+ ['我睡了一觉，猫帮我抽了两张牌。','刚写完的功能，变成了一个按钮。','试用资格，抢到了！'],
+ ['顺手再做个 App 吧。','正好，让我看看你的进度。','你手机上的代码呢？'],
+ ['机房炸了？我睡得挺香。','提交失败。重试？','本地模型救了全组！']]
+ let line=lines[k][a],info='进度 +'+points
+ if(k===0)info+='　AI ×'+old.m/100+' → ×'+s.m/100
+ if(old.used===1&&(k===1&&a!==1||s.log[0].includes('梦话挡下')))line='「已经在排期了……」老板挂了。'
+ if(k===2&&a===1&&old.used===2)line='等等，这题我梦里做过！'
+ if(old.combo&&a===1)line=points?'睡饱了再说！×2.25':'两张牌，换来一个 502。'
+ if(fee)info+='　需求 +'+fee
+ if(s.raised&&!old.raised)line='同事提前交付！全组目标涨 30%'
+ else if(s.log[0].includes('举报 · 需求'))line='同事：领导，有件事不知道该不该说。'
+ if(a===0)info+='　'+s.hand.slice(old.hand.length).map(i=>cards[i][0]).join(' + ')
+ if(s.notice){line=s.notice;info+=' · '+(s.route||'本轮未开发')}
+ info+=' · '+s.effect
+ let timers=[]
+ function done(){
+  if(!busy)return
+  timers.forEach(clearTimeout)
+  box.hidden=true;box.onclick=null;document.querySelector('main').inert=false
+  draw();busy=false
+  if(end(s))finish()
+ }
+ if(fast){done();return}
+ document.querySelector('main').inert=true
+ box.hidden=false;box.onclick=done
+ box.style.setProperty('--accent','#ffdf69')
+ box.innerHTML='<div>'+pic(3,[1,3,2][a])+'<b>'+names[a]+' 对决 …</b><p>风声指向 '+types[world[old.t].h]+'</p></div><span>点击跳过</span>'
+ const pause=late?680:480
+ timers.push(setTimeout(()=>{
+  box.style.setProperty('--accent',['#86f1d4','#ffbe65','#ff8396'][k])
+  if(upgrade){
+   const headline=full?'官方把它做成了一个按钮':native?'半数功能已内置':built?'自研升级 · +'+efficiency(s)+'%':'新模型 · 核心升级'
+   const caption=full?'同一机型，不同账单。'+(s.done[1]?'你还得拆掉旧代码。':'你一行都没写。'):rigTitle(s)+' · AI ×'+s.m/100
+   box.innerHTML='<div><b>'+headline+'</b>'+(full?compareBots(s,old):machine(s,old))+'<p>'+caption+'</p><strong>'+line+'<br>'+info+'</strong></div><span>点击跳过</span>'
+   return
+  }
+  box.innerHTML='<div><b>'+['模型发布！','老板查岗！','502 · 接口崩溃'][k]+'</b>'+panel(k,a,old.used,old.combo)+'<p>'+line+'</p><strong>'+info+'</strong></div><span>点击跳过</span>'
+ },pause),setTimeout(done,pause+(upgrade?3100:late||fee||old.combo||up===100&&k===0?2150:1600)))
+}
+document.addEventListener('keydown',ev=>{if(busy&&['Escape','Enter',' '].includes(ev.key)){ev.preventDefault();$('#scene').click()}})
+
+function lesson(){
+ const order=[1,1,2,0,2,0,1,2,0,2,1,0,1,2,0]
+ world=order.map((k,i)=>({k,h:k,no:(k+1)%3,tip:false,loot:[i%5,(i+2)%5],up:35,target:i===3?1:2,kind:i===3?1:i===8?.5:0,lesson:true}))
+ mode=3;start(true)
+}
+$('#lesson').onclick=()=>popup('实验局 · 官方一键内置','重新开始固定时间线，将覆盖当前进度。前两轮老板查岗，第三轮宕机，第四轮官方内置 Harness。\n\n试试先选 Harness 连卷两轮，再大睡两轮。第二次用同样的行动先做业务，比较清理量。',[['取消'],['进入实验局',lesson]])
+function desk(){
+ const phase=stage(s),limit=s.need[1]-s.native[1],rate=efficiency(s)
+ const next=tiers[phase+1]
+ const tip=next<=limit?'再做 '+(next-s.done[1])+' 点 → +'+rates[phase]+'%':limit===0?'全部内置':limit===1750?'半数内置 · 保留自研':'完整自研'
+ $('#tech').innerHTML='<strong>Harness 自研 +'+rate+'%</strong>'+rates.map((r,i)=>'<b class="'+(tiers[i+1]>limit?'off':phase>i?'on':'')+'">'+tiers[i+1]+' 点　+'+r+'%</b>').join('')+'<span>'+tip+' · 累计多做 '+s.bonus+' 点</span>'
+ const jobs=$('#jobs');jobs.replaceChildren()
+ titles.forEach((name,i)=>{
+  if(i===3&&!s.need[3])return
+  const el=document.createElement('button')
+  el.disabled=end(s)||!left(s,i)
+  el.setAttribute('aria-pressed',String(s.focus===i&&!el.disabled))
+  const status=i===1?'自研 +'+rate+'% · '+(s.native[1]?'内置 '+s.native[1]+' 点':'下轮起生效'):s.native[i]?s.native[i]===s.need[i]?'已内置':'半数内置':['永久保留','自研提效','易被内置','必须清完'][i]
+  el.innerHTML=name+' · '+(left(s,i)?'剩 '+left(s,i):'完成')+'<small>'+status+'</small>'
+  el.onclick=()=>{s.focus=i;draw()}
+  jobs.append(el)
+ })
+ $('#target').textContent=end(s)?audit(s):'优先做「'+titles[s.focus]+'」'+(world[0].lesson&&s.t<4?' · 第 4 轮内置 Harness':'')
+}
+$('#ledger').onclick=()=>popup('技术账本',audit(s)+'\n\n'+titles.map((t,i)=>t+'　自做 '+s.done[i]+' / 免做 '+s.covered[i]+' / 剩 '+left(s,i)).join('\n')+'\n\n'+rules,[['返回']])
+const rules='点工单决定工作优先级，不耗回合。溢出依次转到清理、业务、Harness、前沿。业务永远不会被替代。\n\nHarness 自研达到 1000 / 1750 / 3500 点，下一轮起对所有工作分别提效 10% / 22% / 45%，取最高档，不累加。先结算模型与手牌，再乘自研倍率。半数内置后可用自研最多 1750 点，最高 +22%；全部内置归零。超出项目剩余量的加成不计入收益。每次发布可能只升级、翻车、内置一半或全部。翻车时自研仍有效。\n\n先抵未做部分。被替代的代码保留进度，另开清理单，半成品按被替代量的 20%，已完工按 50%。清理也要完成。所有数字均为工作点。'
+
+function draw(){
+ desk()
+ try{localStorage.sleepV7=JSON.stringify({s,world,b,mode})}catch{}
+ office()
+ let card=world[s.t],over=end(s)
+ $('#choose').textContent=over?'揭晓 · '+rivals[mode][0]:s.guess==null?'猜身份 ▾':'我猜 · '+rivals[s.guess][0]
+ $('#stats').textContent=b.p+'/'+b.g+' 点 · '+b.w+'h · 体力 '+b.e+' · 手牌 '+b.hand.length+' · '+(win(b)?'已交付':b.action||'等待出招')
+ $('#alert').textContent=over?'已结算':warning(s,b,mode)?'⚠ 再大睡被举报 +800，换招或梦话可挡':s.raised?'同事提前交付 · 目标 +30%':s.guess==null?'身份保密中':'结算前可改猜'
+ $('main').classList.toggle('late',!over&&s.t>=12)
+ $('#remaining').textContent=over?(win(s)?'交付成功':'未能交付'):'还差 '+(s.g-s.p)+' 点 · 剩 '+(15-s.t)*2+' 天'
+ $('#badge').textContent=over?'已结算':'第 '+(2*s.t+1)+'–'+(2*s.t+2)+' 天'
+ $('#pop').textContent=s.t===14?'最后一轮！':'剩 '+(15-s.t)+' 回合'
+ $('#news').textContent=over?'查看结算 →':s.log[0]?.split('\n').slice(0,2).join('  ')||'先选工单，再出招。点「实验局」体验官方内置。'
+ $('#model').innerHTML='AI ×'+(s.m/100).toFixed(2)+'<small> · 已卷 '+s.w+' h</small>'
+ $('#count').textContent='余牌 · '+types.map((n,i)=>n.slice(2)+' '+world.slice(s.t).filter(c=>c.k===i).length).join(' / ')
+ $('#hint').innerText=over?'本局已结束':say[card.h]+'\n风声指向「'+types[card.h]+'」 · 通常 65% 准'
+ $('#scout').textContent=over?'已结束':s.seen?'排除'+types[card.no]:'偷看排除一张 ×'+s.eyes
+ $('#scout').disabled=over||s.seen||!s.eyes
+ const full=!over&&s.hand.length>3
+ if(s.used===0)$('#hint').innerText='预知梦应验 · '+types[card.k]
+ if(s.used===0)$('#scout').disabled=true
+ $('#boost').textContent=over?'本局结束':full?'手牌超限，点选弃掉 '+(s.hand.length-3)+' 张':s.used===4&&s.hand.includes(3)?'可接睡后顿悟 · 爆卷 ×2.25':s.used!==null?'已打出 · '+cards[s.used][0]+'，请选择行动':'睡眠手牌 '+s.hand.length+'/3 · 每轮可打一张'
+ let hand=$('#hand');hand.replaceChildren()
+ if(!over)s.hand.forEach((id,i)=>{
+  let el=document.createElement('button')
+  el.innerHTML=pic(10,id)+'<div>'+(full?'弃掉 · ':'')+cards[id][0]+'<small>'+cards[id][1]+'</small></div>'
+  el.disabled=s.used!==null&&!(s.used===4&&id===3)
+  el.onclick=()=>popup(cards[id][0],cards[id][2]+'\n\n'+cards[id][1]+(id===4&&!full?' 本次可恢复 '+Math.min(50,100-s.e)+' 点。':'')+(full?'　确认丢弃？':'　打出后本轮生效，即使没触发也会消耗。'),[['取消'],[full?'弃掉':'打出',()=>{if(full)s.hand.splice(i,1);else use(s,i);draw()}]])
+  hand.append(el)
+ })
+ $('footer').replaceChildren();$('#costs').replaceChildren()
+ names.forEach((n,a)=>{
+ let btn=document.createElement('button')
+ btn.setAttribute('aria-label',n)
+ const estimate=n=>{const v=output(s,Math.round(n));return v.total+(v.extra?"（含自研 "+v.extra+"）":"")}
+ let gain=estimate([0,1050,550][a]*s.m/100*(a===1&&s.used===3?(s.combo?2.25:1.8):1))
+ const costs=document.createElement('div');costs.innerHTML='<small>'+['体力 +50','体力 −35','体力 +15'][a]+'</small><small>'+['抽 1 · 发布抽 2','查岗 +'+gain,'宕机 +'+gain][a]+'</small><small>'+[s.used===1?'查岗免罚':'查岗加 1200 需求',s.used===2?'宕机 +'+estimate(9.5*s.m):'宕机零产出',s.used===1?'查岗免罚':'查岗加 400 需求'][a]+'</small>'
+ btn.disabled=over||full||a===1&&s.e<35
+ $('#costs').append(costs)
+ btn.setAttribute('aria-description',costs.textContent);btn.title=costs.innerText
+ if(btn.disabled)btn.innerHTML='<b>'+(over?'已结算':full?'先弃牌':'体力不足')+'</b>'
+ btn.onclick=()=>act(a)
+ $('footer').append(btn)
+ })
+}
+function start(same){if(!same){world=make();mode=Math.floor(Math.random()*rivals.length)}s=fresh();b=fresh();draw()}
+$('#help').onclick=()=>popup('这段代码值得醒来写吗？',rules+'\n\n每回合过两天，15 回合内完成项目。发布、查岗、宕机各 5 张，洗好后不放回。风声有 65% 概率指对，每局可免费偷看一次，排除一个错误答案。\n\n大睡不工作。每次醒来，带回一张睡眠手牌，遇发布抽两张。五种牌等概率，可重复，最多留三张。下一轮起行动前可打一张，未触发也会消耗。查岗加 1200 需求。\n爆卷 16h。查岗得 1050，发布得 150，宕机得 0。\n小睡蹲守 4h。宕机得 550，发布得 220，查岗得 140 并加 400 需求。\n\n产出乘当前 AI 倍率。发布后永久 +0.35，20% 机会改为 +1。新局从十种同事中等概率抽一位。点「看行动」复盘，猜身份可随时修改，结算揭晓。同局重试保留身份与牌序。双方同一时间线，各自结算。都交付时工时少者胜，同工时平局。你提前完成后对手自动跑完。\n\n唯一连招：先打深度睡眠再打睡后顿悟，爆卷 ×2.25。满体力也能打，宕机仍为零。\n\n有的同事会在你连续大睡两轮后花 10 体力举报，继续大睡追加 800 需求，查岗时只算查岗。换行动或梦话汇报可挡。另有同事提前交付会令你的目标增加 30%。',[['开睡']])
+$('#scout').onclick=()=>{s.eyes--;s.seen=true;draw()}
+$('#history').onclick=()=>popup('对局记录',s.log.join('\n\n')||'还没出招',[['返回']])
+$('#news').onclick=()=>end(s)?finish():s.t?$('#history').click():$('#help').click()
+$('#reset').onclick=()=>popup('重新洗牌？','将覆盖本局进度。',[['取消'],['新一局',()=>start(false)]])
+try{({s,world,b,mode}=JSON.parse(localStorage.sleepV7))}catch{}
+if(!s)start(false);else draw()
+</script></html>

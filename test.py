@@ -1,0 +1,28 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader'])
+ t=b.new_page()
+ t.on('pageerror',lambda e:print(e))
+ t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
+ t.add_init_script("localStorage.quickSleep='true'")
+ t.goto('http://localhost:8123/')
+ t.set_viewport_size(dict(width=1150,height=810))
+ t.screenshot(path='/tmp/sleep.png')
+ assert t.locator('footer button').count()==3
+ t.evaluate("world[0].kind=0;world[0].k=0;world[0].loot=[0,1];world[1].k=1")
+ t.locator('#scout').click()
+ t.locator('footer button').first.click()
+ t.reload()
+ assert t.evaluate("s.hand.length===2 && s.eyes===0")
+ t.locator("#hand button").first.click()
+ t.locator("dialog button").last.click()
+ assert t.evaluate("s.used===0 && document.querySelector('#hint').innerText.includes('查岗')")
+ t.locator("footer button").nth(1).click()
+ assert t.evaluate("s.used===null && s.p>=1417")
+ t.set_viewport_size(dict(width=375,height=812))
+ assert t.evaluate('document.body.scrollWidth<=375')
+ t.evaluate('start(true);for(let i=0;i<15;i++){$("footer button").click();while(!end(s)&&s.hand.length>3){$("#hand button").click();$("dialog nav").lastChild.click()}}')
+ assert t.evaluate('d.open&&!win(s)')
+ t.evaluate('d.close();start(true);world.forEach((c,i)=>{c.k=i%3;c.up=100});for(let i=0;i<15&&!end(s);i++){s.hand=[];draw();$("footer").children[s.t%3].click()}')
+ assert t.evaluate('d.open&&win(s)')

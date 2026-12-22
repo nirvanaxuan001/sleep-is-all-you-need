@@ -1,0 +1,23 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>大睡模拟器 · 工位原画册</title>
+<style>
+*{box-sizing:border-box}body{background:#211d18;color:#f9edd4;font:16px system-ui;margin:auto;max-width:1280px;padding:20px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}b,a{color:#ffc86c}h1{font-size:clamp(23px,3vw,34px);margin:10px 0}main{display:grid;grid-template-columns:210px 1fr;gap:24px;margin:18px 0}button{font:inherit;background:#39332a;color:inherit;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}button:hover,button.on{background:#ffcb71;color:#271d17}nav{display:grid;gap:5px;align-content:start}nav button{text-align:left;font-size:14px}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#grid button{padding:0 0 7px;overflow:hidden;font-size:14px}i{display:block;aspect-ratio:1;background-size:300% 200%;margin-bottom:5px}dialog{background:#211d18;color:inherit;border:0;padding:10px;width:min(92vw,75vh)}dialog::backdrop{background:#100d09df}small{color:#dfc9a6}button span{opacity:.6;margin-right:8px}@media(max-width:760px){main{display:block}nav{display:flex;overflow:auto;padding-bottom:10px}nav button{white-space:nowrap}body{padding:12px}#grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><b>大睡模拟器　/　工位原画册</b><small>14 组 · 84 格　点击画面看大图</small></header>
+<main><nav></nav><section><header><h1></h1><a target="_blank">整张原图 ↗</a></header><div id="grid"></div><footer><button onclick="page(p-1)">← 上一组</button><small id="count"></small><button onclick="page(p+1)">下一组 →</button></footer></section></main>
+<dialog><i></i><footer><button onclick="zoom(z-1)">←</button><b></b><button onclick="zoom(z+1)">→</button><button onclick="d.close()">关闭</button></footer></dialog>
+<script>
+const data=[["发量与体力",["旺盛","饱满","发际线后退","地中海","三根独苗","彻底没电"]],["眼袋与压力",["松弛","起疑","紧绷","冷汗","眼袋失控","脑袋冒烟"]],["工位动作",["待机","大睡","蹲守","爆卷","惊醒","交付瘫倒"]],["老板查岗",["无人","指尖","眉毛","双眼","探身","贴脸催单"]],["日历与交付期限",["开局","中盘","临近","警戒","最后一轮","逾期"]],["需求卷与碎纸机",["满卷","消耗一部分","半卷","最后几项","交付完毕","追加需求"]],["桌面 AI",["初代","双臂","键盘协作","八爪","超频","宕机"]],["橘猫与文件盘",["熟睡","耳朵竖起","偷看","伸懒腰","炸毛","接住梦牌"]],["行动牌与反馈",["大睡可选","爆卷可选","蹲守可选","大睡选中","体力不足","蹲守选中"]],["睡眠手牌",["预知梦","梦话汇报","梦中解题","睡后顿悟","深度睡眠","双卡连招"]],["工位与时间",["晨光开工","午间摸鱼","黄昏赶工","深夜加班","凌晨崩溃","交付庆祝"]],["事件分镜",["模型发布","大睡抽双牌","老板加需求","梦话挡回","宕机翻车","梦中解题"]],["匿名同事与揭晓 Ⅰ",["匿名同事","睡觉仙人","小报告精","压线狂魔","卷王","老板心腹"]],["匿名同事与揭晓 Ⅱ",["内部消息哥","AGI 信徒","职场老油条","AI 原生员工","奋斗逼","猜中印章"]]],q=s=>document.querySelector(s),d=q('dialog'),num=i=>String(i+1).padStart(2,'0')
+let p=0,z=0
+function zoom(j){z=(j+6)%6;q('dialog i').style.cssText=q('#grid').children[z].firstChild.style.cssText;q('dialog b').textContent=data[p][1][z];if(!d.open)d.showModal()}
+function page(n){
+p=(n+data.length)%data.length
+let [title,list]=data[p],src=num(p)+'.png'
+q('h1').textContent=title;q('a').href=src;q('#count').textContent=num(p)+' / 14'
+q('#grid').innerHTML=list.map((t,j)=>'<button onclick="zoom('+j+')"><i style="background-image:url('+src+');background-position:'+j%3*50+'% '+Math.floor(j/3)*100+'%"></i><span>'+num(j)+'</span>'+t+'</button>').join('')
+Array.from(q('nav').children).forEach((e,i)=>e.classList.toggle('on',i===p))
+q('.on').scrollIntoView({block:'nearest',inline:'nearest'})
+}
+q('nav').innerHTML=data.map(([t],i)=>'<button onclick="page('+i+')"><span>'+num(i)+'</span>'+t+'</button>').join('')
+onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){let n=e.key==='ArrowRight'?1:-1;d.open?zoom(z+n):page(p+n)}}
+page(0)
+</script></html>

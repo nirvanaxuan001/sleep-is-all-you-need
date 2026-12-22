@@ -1,0 +1,21 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-webgl'])
+ t=b.new_page()
+ t.on('pageerror',lambda e:print(e))
+ t.route('http://localhost:8123/',lambda route:route.fulfill(path='index.html',content_type='text/html'))
+ t.goto('http://localhost:8123/')
+ t.set_viewport_size(dict(width=1150,height=830))
+ t.screenshot(path='preview-v8.png')
+ t.evaluate('world[0].k=1;act(0);act(0)')
+ t.wait_for_timeout(590)
+ assert t.evaluate("busy && s.t===1 && s.g===11200")
+ t.screenshot(path='check-v8.png')
+ t.click('#scene')
+ assert t.evaluate('!busy&&s.t===1')
+ t.evaluate('act(2)')
+ t.reload()
+ assert t.evaluate('s.t===2&&!busy')
+ t.set_viewport_size(dict(width=375,height=812))
+ assert t.evaluate('document.body.scrollWidth<=375')
