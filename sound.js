@@ -87,3 +87,72 @@ const sound=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  return {play,stop}
 })()
+
+// 工位午后 · 80 BPM, eight bars of soft keys and pizzicato bass.
+function musicLoop(context){
+ const rate=22050,beat=.75
+ const buffer=context.createBuffer(1,rate*24,rate),data=buffer.getChannelData(0)
+ function voice(start,midi,volume,length){
+  const offset=Math.round(start*beat*rate),n=Math.floor(length*rate)
+  const step=2*Math.PI*440*2**((midi-69)/12)/rate
+  for(let i=0;i<n;i++){
+   const x=i*step
+   const envelope=Math.min(1,i/320)*Math.exp(-5*i/n)*Math.min(1,(n-i)/650)
+   data[(offset+i)%data.length]+=volume*envelope*(Math.sin(x)+.14*Math.sin(x*2.005)+.055*Math.sin(x*3))
+  }
+ }
+ const bars=[
+  [41,57,60,64, [72,76,79,0,76]],
+  [40,55,59,62, [74,72,0,67,0]],
+  [38,53,57,60, [69,72,76,0,74]],
+  [43,53,59,62, [71,0,69,67,0]],
+  [36,52,55,59, [67,71,74,76,79]],
+  [45,55,60,64, [0,76,72,71,0]],
+  [38,53,57,60, [69,72,74,0,69]],
+  [43,53,57,62, [67,0,71,74,0]]
+ ]
+ bars.forEach(([bass,...parts],bar)=>{
+  const notes=parts.pop(),at=bar*4
+  voice(at,bass,.065,1.75);voice(at+2.58,bass+7,.04,.89)
+  parts.forEach((key,i)=>{
+   voice(at+.04*i,key,.024,2.5)
+   voice(at+2.02+.03*i,key,.016,1.32)
+  })
+  notes.forEach((key,i)=>{
+   if(!key)return
+   const time=at+[.58,1,1.58,2.58,3][i]
+   voice(time,key,.042,1.48);voice(time+.75,key,.007,1.23)
+  })
+ })
+ return buffer
+}
+function setupMusic(button){
+ let audio,enabled=true
+ try{enabled=localStorage.sleepMusic!=='off'}catch{}
+ function label(){
+  button.textContent=enabled?'音乐开':'音乐关'
+  button.setAttribute('aria-pressed',String(enabled))
+ }
+ function sync(){
+  if(!enabled||document.hidden){audio?.suspend().catch(()=>{});return}
+  try{
+   if(!audio){
+    audio=new AudioContext()
+    const player=audio.createBufferSource()
+    player.buffer=musicLoop(audio);player.loop=true
+    player.connect(audio.destination);player.start()
+   }
+   if(audio.state!=='running')audio.resume().catch(()=>{})
+  }catch{button.textContent='音乐不可用';button.disabled=true}
+ }
+ button.onclick=()=>{
+  enabled=!enabled;label();sync()
+  try{localStorage.sleepMusic=enabled?'on':'off'}catch{}
+ }
+ const unlock=e=>{if(e.target!==button&&enabled&&audio?.state!=='running')sync()}
+ document.addEventListener('click',unlock,true)
+ document.addEventListener('keydown',unlock,true)
+ document.addEventListener('visibilitychange',()=>{if(audio)sync()})
+ label()
+}
+if(document.getElementById('music'))setupMusic(document.getElementById('music'))
