@@ -1,5 +1,7 @@
 # 大睡模拟器 · Sleep Is All You Need
 
+**[🎮 在线试玩](https://nirvanaxuan001.github.io/sleep-is-all-you-need/)**
+
 > 你卷任你卷，我睡等智变。
 
 老板给了你 30 天，教机器人自己干活。今晚要加班写的功能，明早可能就被新模型内置了。你打算继续卷，还是先睡一觉？
