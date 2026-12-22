@@ -276,6 +276,7 @@ window.buildOffice=(host,select)=>{
  const waves=[ring(burst,mint,0,0,0,1,.032),ring(burst,gold,0,0,0,1,.021)]
  const sparks=Array.from({length:32},(_,i)=>box(burst,i%2?gold:mint,0,0,0,.084,.29,.064,.025))
  const beam=mesh(scene,new T.CylinderGeometry(.85,1.1,6,28,1,true),new T.MeshBasicMaterial({color:0x78ffff,transparent:true,depthWrite:false}),2.7,4,1.33)
+ let opening=null
  let state,start=0,prev,progress=0,yaw=0,pitch=2,drag
  const ray=new T.Raycaster()
  canvas.onpointerdown=e=>{
@@ -396,6 +397,25 @@ window.buildOffice=(host,select)=>{
    g.position.z=.446+(lost?fly*1.7:.0)
    core.visible=u<.43?i>=prev.level&&i<prev.tier:i>=level&&i<tier
   })
+  if(opening){
+   const elapsed=(now-(opening.zero??=now))/1000
+   const ramp=(a,b)=>T.MathUtils.smoothstep(elapsed,a,b)
+   const pop=ramp(0,.65),ping=ramp(2.05,2.75),nap=ramp(4.55,5.4),out=ramp(6.55,7.25)
+   const bossShot=(1-ping)*pop,botShot=ping*(1-nap),heroShot=nap*(1-out)
+   boss.position.y=3.42+.72*pop+.32*bossShot
+   boss.rotation.z=.14*bossShot*sin(t*6)
+   camera.zoom=1+.52*bossShot+.57*botShot+.4*heroShot
+   camera.position.set(1.55*bossShot+2.43*botShot-1.06*heroShot,4.65+.92*bossShot-.21*botShot,15)
+   camera.lookAt(camera.position.x,camera.position.y-2,0)
+   camera.updateProjectionMatrix()
+   head.rotation.set(-.19*bossShot+.11*botShot,.46*ping*(1-out),-.21*heroShot)
+   shell.rotation.z+=.21*botShot*sin(t*10)
+   flash.color.set(0x51ffe8);flash.intensity=botShot*(4+3*sin(t*8))
+   mask.position.set(0,.74-.72*heroShot,.77+.5*heroShot+.17*sin(pi*heroShot))
+   hero.rotation.x=-.19*heroShot
+   chair.rotation.x=-.18*heroShot
+   opening.show(elapsed)
+  }
   renderer.render(scene,camera)
  }
  function resize(){
@@ -405,7 +425,7 @@ window.buildOffice=(host,select)=>{
  resize();new ResizeObserver(resize).observe(host)
  host.prepend(canvas);host.classList.add('live')
  renderer.setAnimationLoop(frame)
- return {finish(){state.duration=0},update(next){
+ return {intro(show){opening=show?{show}:null},finish(){state.duration=0},update(next){
   if(state?.turn!==next.turn){
    prev=next.turn&&state?state:next;start=performance.now();writeDate(15-next.turn)
    if(!state||!next.turn)progress=next.qty

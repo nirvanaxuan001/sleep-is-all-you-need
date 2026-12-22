@@ -108,7 +108,7 @@ body{min-height:100vh;margin:0;padding-top:1px}
 .compat #badge:after{content:" · 插画模式（3D 未能启动）"}
 
 #scene.cinema{background:transparent}
-#room.live #cut{position:absolute;inset:69% 0 0;z-index:3;background:linear-gradient(110deg,#211920,#38281e);color:#fff4da;text-align:center;align-content:center;border-top:4px solid var(--hit);font-size:clamp(11px,2.25cqw,22px)}
+#room #cut{position:absolute;inset:69% 0 0;z-index:3;background:linear-gradient(110deg,#211920,#38281e);color:#fff4da;text-align:center;align-content:center;border-top:4px solid var(--hit);font-size:clamp(11px,2.25cqw,22px)}
 #cut strong{display:block;font-size:4cqw;color:var(--hit);transform:rotate(-2deg);text-shadow:2px 3px #130f15}
 #cut small{display:block;opacity:.68;margin-top:.6em}
 #meters button:nth-child(2),#meters button:nth-child(n+4),#meters .pic,#model,#tech b,#tech span{display:none}
@@ -117,6 +117,15 @@ body{min-height:100vh;margin:0;padding-top:1px}
 #jobs button[aria-pressed=true]{outline:2px solid #b46225}
 #room.live:has(#cut) #badge{visibility:hidden}
 main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);transition:opacity .18s}
+#credits{display:flex;align-items:center;justify-content:center;gap:8px 20px;flex-wrap:wrap;border-top:1px solid #ffdda040;margin-top:18px;padding:15px 0;color:#e6cba6;font-size:13px}
+#credits a{color:#ffdc86;text-decoration:none}
+#credits a:hover{text-decoration:underline}
+#credits button{background:transparent;border:1px solid #dfba8066;color:#ffe8bd;box-shadow:none;padding:4px 10px}
+#room #cut.intro{display:grid;align-content:center;justify-items:center;gap:.35em;background:radial-gradient(#815b3933 1px,transparent 1.5px) 0 0/5px 5px,#241c1a}
+#cut.intro strong{font-size:clamp(14px,3.25cqw,32px);transform:rotate(-1deg)}
+#cut.intro b{font-size:clamp(11px,1.8cqw,17px);background:var(--hit);color:#241716;padding:1px 12px;transform:skew(-8deg)}
+#room:has(.intro) #badge{visibility:hidden}
+#scene.cinema:focus-visible{outline:3px solid #ffdc86;outline-offset:-4px}
 </style>
 <main><header><h1>大睡模拟器<em>Sleep Is All You Need!</em></h1><nav><button id=fast></button><button id=help>玩法</button><button id=lesson>实验局</button><button id=reset>新一局</button></nav></header>
 <div class=layout><div><article id=room><span id=badge></span><button id=calendar aria-label="截止日历"></button><footer></footer></article>
@@ -127,7 +136,12 @@ main:has(#cut) :is(aside,#costs,#news,#rival){opacity:.16;filter:blur(3px);trans
 <div class=line><button id=scout></button><button id=ledger>技术账本</button><span id=model></span></div>
 <div id=target></div><div id=jobs></div><div id=tech></div><button id=rig></button>
 <div id=boost></div><div id=hand></div></aside></div>
-<div id=rival><div id=mystery></div><button id=choose></button><small id=stats></small><span id=alert></span><button id=observe>看行动</button><button id=history>对局记录</button></div></main>
+<div id=rival><div id=mystery></div><button id=choose></button><small id=stats></small><span id=alert></span><button id=observe>看行动</button><button id=history>对局记录</button></div>
+<div id="credits" role="contentinfo">
+<a href="https://github.com/nirvanaxuan001/sleep-is-all-you-need" target="_blank" rel="noopener">作者 · Nirvana_Xuan ↗</a>
+<span>Remote　Kami@919544303</span><span>WeChat　Nirvana_Xuan</span>
+<button id="replay">▶ 重播序章</button>
+</div></main>
 <div id=scene hidden role=status></div><dialog><h2></h2><div id=content></div><nav></nav></dialog>
 <script src="room.min.js"></script>
 <script src="engine.js"></script>
@@ -406,5 +420,50 @@ $('#history').onclick=()=>popup('对局记录',s.log.join('\n\n')||'还没出招
 $('#news').onclick=()=>end(s)?finish():s.t?$('#history').click():$('#help').click()
 $('#reset').onclick=()=>popup('重新洗牌？','将覆盖本局进度。',[['取消'],['新一局',()=>start(false)]])
 try{({s,world,b,mode}=JSON.parse(localStorage.sleepV7))}catch{}
+const firstVisit=!s
 if(!s)start(false);else draw()
+
+function playIntro(){
+ if(busy||d.open)return
+ busy=true
+ const room=$('#room'),box=$('#scene'),main=$('main'),cut=document.createElement('div')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const shots=[
+  ['老板 · 周一早会','「给你 30 天，教机器人自己干活。」','#ffbb66'],
+  ['实验室 · 内部消息','「下个模型，可能自带这功能。」','#7affda'],
+  ['我 · 工位','「那我现在动手，还是先睡一觉？」','#ffe47f']
+ ]
+ let last=-1,timer
+ room.scrollIntoView({block:'nearest'})
+ cut.id='cut';cut.className='intro';room.append(cut)
+ main.inert=true
+ box.classList.add('cinema');box.hidden=false;box.replaceChildren()
+ box.tabIndex=0;box.setAttribute('role','button');box.focus({preventScroll:true})
+ function close(){
+  clearInterval(timer);live?.intro(null)
+  box.hidden=true;box.onclick=null;box.classList.remove('cinema')
+  box.removeAttribute('tabindex');box.removeAttribute('aria-label');box.setAttribute('role','status')
+  cut.remove();main.inert=false;busy=false
+  try{localStorage.sleepIntroV1='seen'}catch{}
+ }
+ box.onclick=close
+ function show(seconds){
+  if(seconds>=7.25)return close()
+  const i=seconds<2.34?0:seconds<4.84?1:2
+  if(i===last)return
+  last=i
+  const [speaker,words,color]=shots[i]
+  cut.style.setProperty('--hit',color)
+  cut.innerHTML='<b>'+speaker+'</b><strong>'+words+'</strong><small>0'+(i+1)+' / 03　点击或按 Esc 跳过</small>'
+  box.setAttribute('aria-label',speaker+words+' 点击跳过')
+ }
+ show(0)
+ if(live&&!reduced)live.intro(show)
+ else{
+  const zero=performance.now()
+  timer=setInterval(()=>show((performance.now()-zero)/1000),100)
+ }
+}
+$('#replay').onclick=playIntro
+try{if(firstVisit&&!fast&&!localStorage.sleepIntroV1)playIntro()}catch{}
 </script></html>
