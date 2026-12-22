@@ -23,7 +23,9 @@ with sync_playwright() as p:
  assert '查岗爆卷' in t.locator('#content').inner_text()
  t.evaluate('d.close();while(!end(s)){s.hand=[];act(0)}')
  assert t.evaluate('shelf.people.includes(3)&&shelf.badges.includes(1)&&shelf.reports.length===1')
- t.click('text=分享战报')
+ t.set_viewport_size(dict(width=375,height=812))
+ t.screenshot(path='/tmp/lost.jpg')
+ t.click('#sendCard')
  with t.expect_download() as dl:t.click('text=保存 PNG')
  dl.value.save_as('/tmp/card.png')
  t.reload()
@@ -31,7 +33,7 @@ with sync_playwright() as p:
  t.click('#album')
  t.locator('#content nav button').last.click()
  t.locator('.suspect').first.click()
- assert t.locator('#content img').count()==1
+ t.wait_for_selector('#content img')
  t.evaluate('d.close();start(false)')
  assert t.evaluate('shelf.reports.length===1 && !s.report && s.t===0')
  assert not errors,errors
@@ -41,4 +43,10 @@ with sync_playwright() as p:
  }""")
  assert t.evaluate('win(s) && win(b) && s.report.savedHours===b.w-s.w && shelf.issues.includes(0)')
  assert t.evaluate('shelf.reports.length===2 && shelf.people.length===1')
+ assert not errors,errors
+
+ t.screenshot(path='/tmp/won.jpg')
+ t.click('#sendCard')
+ with t.expect_download() as dl:t.click('text=保存 PNG')
+ dl.value.save_as('/tmp/won.png')
  assert not errors,errors

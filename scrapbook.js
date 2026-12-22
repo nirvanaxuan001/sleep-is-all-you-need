@@ -76,6 +76,12 @@ function collect(){
   unlock('titles',s.report.title,endings[s.report.title][0])
  }
  awards.forEach(([n,,test],i)=>{if((i!==1||finished)&&test())unlock('badges',i,n)})
+ if(newReport){
+  const r=s.report
+  r.earned=awards.flatMap(([name,,check],i)=>check()&&(![7,8].includes(i)||news.includes(name))?[i]:[])
+  r.fresh=r.earned.filter(i=>news.includes(awards[i][0])||s.unlocks?.includes(awards[i][0]))
+  r.earned.sort((a,b)=>Number(r.fresh.includes(b))-Number(r.fresh.includes(a)))
+ }
  if(news.length||newReport){
   s.unlocks=[...new Set([...(s.unlocks||[]),...news])]
   try{localStorage.setItem(shelfKey,JSON.stringify(shelf))}catch{volatile=true}
@@ -119,55 +125,126 @@ function album(index=0){
  })
 }
 $('#album').onclick=()=>album()
-function showReport(r,back=finish){
+const scenes=[
+ [12,0,'截止前最后一刻，官方替我交了作业。'],
+ [3,1,'闭眼前是需求，睁眼后是标配。'],
+ [3,4,'我刚交付，他们就发了大版本。'],
+ [12,1,'我负责躺，模型负责长本事。'],
+ [3,0,'代码交了，剩下的时间归我。'],
+ [8,0,'闹钟？下个迭代再响吧。'],
+ [12,4,'我等的是大版本，等来的是截止日。'],
+ [4,5,'老板问进度，我说已经在写周报了。']
+]
+const emblems=[[12,3],[10,0],[10,4],[10,2],[12,2],[8,5],[10,5],[8,3],[4,3],[3,5]]
+const playURL='https://nirvanaxuan001.github.io/sleep-is-all-you-need/'
+function highlights(r){
+ return (r.earned||[]).map(i=>({title:awards[i][0],desc:awards[i][1],art:emblems[i],fresh:r.fresh?.includes(i)}))
+}
+function settlement(result,verdict,details){
+ const r=s.report,[sheet,n,quote]=scenes[r.title],items=highlights(r)
+ popup(result,'',[['复盘',inspect],['收藏册',()=>album()],['同局重试',()=>start(true)],['新一局',()=>start(false)]])
+ d.className='outcome'
+ const panel=$('#content')
+ panel.innerHTML=`<div class="cover">${pic(sheet,n)}<div><span>${r.trial?'实验局 · ':''}${result}</span><strong>${endings[r.title][0]}</strong><p>${quote}</p></div></div>
+ <button id="sendCard">↗　分享战报</button>
+ <div class="reveal">${photo(mode)}<div>神秘同事是 <b>${r.rival}</b>　${verdict}<small>${rivals[mode][1]}</small></div></div>
+ <div class="awardHeading">${items.length?'本局成就':'本局称号'}</div>
+ <div class="awardGrid"></div>`
+ const grid=panel.querySelector('.awardGrid')
+ if(!items.length)items.push({art:[sheet,n],title:endings[r.title][0],desc:endings[r.title][1]})
+ items.forEach(({art,title,desc,fresh})=>{
+  const card=document.createElement('div')
+  card.className='medal'
+  card.innerHTML=pic(...art)+'<b>'+title+'</b><small>'+desc+'</small>'+(fresh?'<em>新</em>':'')
+  grid.append(card)
+ })
+ const more=document.createElement('details')
+ more.innerHTML='<summary>查看详细数据与工时对比</summary>'
+ const text=document.createElement('div')
+ text.textContent=details
+ more.append(text);panel.append(more)
+ $('#sendCard').onclick=()=>{d.close();showReport(r)}
+}
+async function artwork([sheet,n]){
+ const probe=document.createElement('div')
+ probe.className='sheet'+sheet
+ document.body.append(probe)
+ const url=getComputedStyle(probe).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,'')
+ probe.remove()
+ const img=new Image()
+ img.src=url
+ await img.decode()
+ return (ctx,x,y,size)=>{
+  const w=img.width/3,h=img.height/2
+  ctx.drawImage(img,(n%3+.034)*w,(Math.floor(n/3)+.034)*h,w*.932,h*.932,x,y,size,size)
+ }
+}
+async function showReport(r,back=finish){
  const title=endings[r.title][0],status=r.ok?'按时交付':'逾期'
- const rows=[
-  ['大睡',r.naps+' 轮','蹲守',r.watch+' h'],
-  ['大睡撞上发布',r.hit+' / '+r.releases,'模型提效','+'+r.boost+'%'],
-  ['官方免做',r.free+' 点','代码被替代',r.lost+' 点']
- ]
+ const [sheet,n,quote]=scenes[r.title],items=highlights(r).slice(0,3)
+ const summary=['《大睡模拟器》我拿到了「'+title+'」'+(r.trial?'（实验局）':''),quote,
+  items.length?'成就 · '+items.map(i=>i.title).join(' / '):'',status+' · '+r.outcome+' · '+r.compare,'换你来，能比我少卷吗？',playURL].filter(Boolean).join('\n')
+ popup('分享战报','',[['返回',back]])
+ d.className='sharing'
+ const image=new Image(),msg=document.createElement('small')
+ image.alt=summary;image.style.width='100%'
+ msg.textContent='正在制作海报…'
+ $('#content').append(msg)
  const canvas=document.createElement('canvas')
- canvas.width=960;canvas.height=1200
- const c=canvas.getContext('2d'),ink='#291d21',cream='#ffefcb',green='#95f1cc',gold='#ffd15c'
+ canvas.width=960;canvas.height=1280
+ const c=canvas.getContext('2d'),ink='#281b22',cream='#fff0cd',green='#96efcd',gold='#ffcf52'
  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
  function text(txt,x,y,size,color=ink,align='left',max=840){
   c.fillStyle=color;c.textAlign=align;c.font='900 '+size+'px sans-serif';c.fillText(txt,x,y,max)
  }
- rect(0,0,960,1200,ink);rect(20,20,920,1160,cream)
- rect(44,44,872,96,ink)
- text('大睡模拟器   /   劳动审计',72,107,40,cream)
- text(r.trial?'实验局':'第 '+r.day+' 天',884,105,32,gold,'right')
- c.save();c.beginPath();c.rect(44,140,872,316);c.clip()
- rect(44,140,872,316,gold)
- for(let i=0;i<36;i++){
-  c.save();c.translate(733,296);c.rotate(i*Math.PI/18)
-  c.fillStyle='#ffae42';c.beginPath();c.moveTo(0,0);c.lineTo(1000,0);c.lineTo(1000,81);c.fill();c.restore()
+ const art=await Promise.all([[sheet,n],...items.map(i=>i.art)].map(a=>artwork(a).catch(()=>null)))
+ if(!msg.isConnected)return
+ rect(0,0,960,1280,ink);rect(18,18,924,1244,cream)
+ rect(39,39,882,88,ink)
+ text('大睡模拟器',66,99,44,cream)
+ text((r.trial?'实验局  /  ':'')+status+' · '+r.outcome,892,96,32,gold,'right')
+ rect(39,127,882,410,r.ok?gold:'#ff9662')
+ for(let y=139;y<530;y+=16)for(let x=47;x<920;x+=16){
+  c.fillStyle='#63311c24';c.beginPath();c.arc(x,y,2.6,0,7);c.fill()
  }
- c.translate(740,290);c.rotate(.15)
- function plate(x,y,w,h,rad,color){
-  c.fillStyle=color;c.strokeStyle=ink;c.lineWidth=9;c.beginPath();c.roundRect(x,y,w,h,rad);c.fill();c.stroke()
- }
- rect(-5,-123,10,65,ink);plate(-18,-139,36,36,18,green)
- plate(-147,-52,294,106,38,'#f85b37');plate(-121,-84,242,194,52,cream);plate(-100,-63,200,141,39,ink)
- text(r.ok?'^‿^':'×﹏×',0,26,58,green,'center',180)
+ c.save();c.translate(707,332);c.rotate(.072)
+ rect(-179,-179,366,368,ink);rect(-172,-172,344,344,cream)
+ art[0]?.(c,-164,-164,328);c.restore()
+ c.save();c.translate(66,241);c.rotate(-.045)
+ rect(0,-46,192,59,ink);text('本局称号',16,-5,37,cream)
+ text(title,5,120,89,cream,'left',440);text(title,0,114,89,ink,'left',440)
  c.restore()
- text(title,73,285,76,ink,'left',505)
- text(status+'  '+r.completion+'   /   '+r.hours+' h',76,374,42)
- text('同事 · '+r.rival+'（'+r.guess+'）',68,525,34)
- text(r.outcome,890,525,35,'#ac3c27','right')
- rows.forEach(([a,v,b,w],i)=>{
-  const y=558+i*104
-  rect(66,y,826,3,'#bc9565')
-  text(a,70,y+66,30);text(v,448,y+66,37,ink,'right')
-  text(b,510,y+66,30);text(w,884,y+66,37,ink,'right')
- })
- rect(45,882,870,194,ink)
- text('平行工位  /  同一牌序 · 卷王单独模拟',76,943,29,cream)
- text(r.compare,76,1027,46,green,'left',805)
- text('Sleep Is All You Need',66,1142,34)
- text('作者  Nirvana_Xuan',889,1142,30,ink,'right')
- const summary=['大睡模拟器 · '+title+(r.trial?'（实验局）':''),status+' '+r.completion+' · 工时 '+r.hours+'h · '+r.outcome,...rows.map(v=>v.join(' ')),'同牌序卷王模拟 · '+r.compare,'https://github.com/nirvanaxuan001/sleep-is-all-you-need'].join('\n')
- const msg=document.createElement('small')
+ text('同事 · '+r.rival+'  /  '+r.guess,70,449,34,ink,'left',420)
+ rect(39,537,882,102,ink)
+ text('“'+quote+'”',480,603,40,cream,'center',836)
+ const count=items.length
+ if(count){
+  const w=(900-16*(count-1))/count
+  items.forEach((item,i)=>{
+   const x=30+i*(w+16)
+   rect(x+4,670,w,222,ink);rect(x,664,w,222,ink);rect(x+5,669,w-10,212,[green,gold,'#ffa974'][i])
+   art[i+1]?.(c,x+w/2-66,682,132)
+   text(item.title,x+w/2,862,36,ink,'center',w-18)
+  })
+ }else{
+  text('你卷任你卷，我睡等智变。',480,771,52,ink,'center')
+  text(endings[r.title][1],480,840,32,ink,'center')
+ }
+ rect(39,914,882,322,ink)
+ text('交付 '+r.completion+'　大睡 '+r.naps+' 轮　工时 '+r.hours+'h',65,976,35,cream,'left',610)
+ text('蹲守 '+r.watch+'h　睡中遇发布 '+r.hit+'/'+r.releases+'　AI +'+r.boost+'%',65,1031,28,cream,'left',610)
+ text('免做 '+r.free+' 点　被替代 '+r.lost+' 点　清理 '+r.cleanup+' 点',65,1081,27,cream,'left',610)
+ text('同牌序模拟 · '+r.compare,65,1152,36,green,'left',610)
+ text('Sleep Is All You Need    /    Nirvana_Xuan',65,1200,23,gold)
+ const qr=["00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000", "00001111111010101000000100010011111110000", "00001000001010111010011010111010000010000", "00001011101001110111101100100010111010000", "00001011101011011001010000001010111010000", "00001011101001010100110101001010111010000", "00001000001000110011100111000010000010000", "00001111111010101010101010101011111110000", "00000000000011100011111000011000000000000", "00001011011101110011110111010010010110000", "00000000000100101100101100010011011110000", "00000001111101000100111010110101110110000", "00001100010011010000000100011001010010000", "00000111101100110011111000101101110110000", "00001010000101100110000100101000010100000", "00001010011110001010011100101010111000000", "00000010010010101111001111101111011000000", "00001110011000110010101101111110111000000", "00000001000000000111010001011110110110000", "00000011011001100111010001001011101000000", "00001101010001000010011100100110100100000", "00000110101010010001100001000001011010000", "00001110010100011101101110010110010010000", "00000010101111100001001000011101010110000", "00000100110111101111001110101111110010000", "00001011011100100110010100111111100100000", "00000000000011110001100101101000110000000", "00001111111010110010111111011010100000000", "00001000001011100011111001111000111100000", "00001011101000111010111011111111101000000", "00001011101011110010110000010001010010000", "00001011101010000111101011100011011000000", "00001000001000111010011000111011100010000", "00001111111010010110011101000010101000000", "00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000", "00000000000000000000000000000000000000000"]
+ const scale=Math.floor(211/qr.length),size=scale*qr.length
+ rect(701,940,208,208,'white')
+ c.fillStyle='#131013'
+ qr.forEach((row,y)=>[...row].forEach((bit,x)=>{if(bit==='1')c.fillRect(805-Math.floor(size/2)+x*scale,1044-Math.floor(size/2)+y*scale,scale,scale)}))
+ text('扫码挑战',805,1198,32,gold,'center')
+ image.src=canvas.toDataURL('image/png')
+ msg.textContent='保存图片发给朋友，扫码就能开局。'
+ $('#content').prepend(image)
  const download=()=>{
   const link=document.createElement('a')
   link.href=canvas.toDataURL('image/png');link.download='大睡模拟器-'+title+'.png';link.click()
@@ -180,16 +257,15 @@ function showReport(r,back=finish){
    field.value=summary;field.readOnly=true;field.style.width='100%';msg.replaceChildren(field);field.select()
   }
  }
- popup('分享战报','',[['返回',back]])
- const image=new Image();image.src=canvas.toDataURL();image.alt=summary;image.style.width='100%'
- $('#content').append(image,msg)
  function button(label,action){
-  const el=document.createElement('button');el.textContent=label;el.onclick=action;$('dialog nav').append(el)
+  const el=document.createElement('button')
+  if(label===(navigator.share?'系统分享':'保存 PNG'))el.className='primary'
+  el.textContent=label;el.onclick=action;$('dialog nav').append(el)
  }
  button('保存 PNG',download);button('复制文案',copy)
  if(navigator.share)button('系统分享',async()=>{
   try{
-   const file=new File([await (await fetch(image.src)).blob()],'sleep.png',{type:'image/png'})
+   const file=new File([await new Promise(resolve=>canvas.toBlob(resolve))],'sleep.png',{type:'image/png'})
    await navigator.share(navigator.canShare?.({files:[file]})?{files:[file],title}:{text:summary})
   }catch(e){if(e.name!=='AbortError')msg.textContent='此浏览器无法直接分享，请保存 PNG。'}
  })
