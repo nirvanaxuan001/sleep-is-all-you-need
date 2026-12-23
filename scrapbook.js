@@ -23,7 +23,7 @@ const awards=[
  ['一夜归零','累计被内置替代至少 1000 点',()=>s.obsolete>=1000],
  ['坐享其成','一局免做 3500 点',()=>s.saved>=3500],
  ['梦里什么都有','打出深度睡眠与睡后顿悟连招并爆卷',()=>s.log.some(l=>l.includes('爆卷 ×')&&l.includes('深度睡眠 +')&&l.includes('睡后顿悟'))],
- ['图鉴管理员','集齐五张睡眠牌',()=>shelf.dreams.length===cards.length],
+ ['图鉴管理员','集齐八种睡眠牌',()=>shelf.dreams.length===cards.length],
  ['工位侦探','见过所有同事',()=>shelf.people.length===rivals.length],
  ['准点下班','交付且比同样交付的卷王少工作 16 小时以上',()=>s.report?.savedHours>=16]
 ]
@@ -117,7 +117,7 @@ function album(index=0){
  }
  list.forEach(([n,desc],i)=>{
   const known=shelf[key].includes(i),secret=!known&&(key==='people'||key==='dreams'||key==='issues')
-  const image=secret?pic(13,0):key==='people'?photo(i):key==='dreams'?pic(10,i):key==='issues'?pic(7,i%5):''
+  const image=secret?pic(13,0):key==='people'?photo(i):key==='dreams'?dreamArt(i):key==='issues'?pic(7,i%5):''
   const row=document.createElement('div')
   row.className='entry'+(known?'':' locked')
   row.innerHTML=image+'<div>'+(known?'✦ ':'◇ ')+(secret?'未收录':n)+'<small>'+(secret?(key==='people'?'与这位同事完成一局':key==='issues'?'等待下一次模型发布':'大睡时有机会抽到'):desc)+'</small></div>'

@@ -36,7 +36,7 @@ for(const k of [0,1,2]){
  unplay(x,4);assert.equal(x.e,10)
  use(x,0)
  step(x,1,[{k,up:35}])
- assert.equal(x.p,[810,5670,5130][k])
+ assert.equal(x.p,[1890,6750,5670][k])
  assert.deepEqual(played(x),[])
  assert.equal(x.e,25)
 }
@@ -44,5 +44,17 @@ for(const k of [0,1,2]){
  const x=fresh();x.hand=[3,3,2,0,4]
  while(x.hand.length)use(x,0)
  assert.equal(power(played(x)),7.8)
- step(x,1,[{k:1}]);assert.equal(x.p,8190)
+ step(x,1,[{k:1}]);assert.equal(x.p,8970)
+}
+{
+ const x=fresh()
+ setChain(x,[5,2])
+ assert.deepEqual([0,1,2].map(k=>production(x,1,k)),[1250,1562.5,1312.5])
+ setChain(x,[6,1,1])
+ assert.equal(production(x,1,2),640)
+ setChain(x,[7,7])
+ assert.equal(production(x,0,0),900)
+ assert.equal(production(x,2,2),1450)
+ setChain(x,[0,0,4,4])
+ assert.equal(salvage(x,1),200)
 }

@@ -55,7 +55,7 @@ const names=['大睡','爆卷','小睡蹲守'], types=['模型发布','老板查
 function make(){
  let deck=Array.from({length:15},(_,i)=>i%3)
  for(let i=14;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
- return deck.map(k=>({k,...updatePlan(),tip:Math.random()<.75,loot:[Math.floor(Math.random()*5),Math.floor(Math.random()*5)],h:Math.random()<.65?k:(k+1+Math.floor(Math.random()*2))%3,no:(k+1+Math.floor(Math.random()*2))%3,up:Math.random()<.2?100:35}))
+ return deck.map(k=>({k,...updatePlan(),tip:Math.random()<.75,loot:[Math.floor(Math.random()*cards.length),Math.floor(Math.random()*cards.length)],h:Math.random()<.65?k:(k+1+Math.floor(Math.random()*2))%3,no:(k+1+Math.floor(Math.random()*2))%3,up:Math.random()<.2?100:35}))
 }
 const win=x=>x.p>=x.g,end=x=>win(x)||x.t===15
 function step(x,a,deck){
@@ -65,7 +65,8 @@ function step(x,a,deck){
  let fee=k===1?[1200,0,400][a]:0
  const blocked=chain.includes(1)&&fee
  if(blocked)fee=0
- const note=chain.map(id=>cards[id][0]).join(' → ')+(blocked?' · 免需求 '+blocked:'')
+ const recycled=a===1?salvage(x,k):0
+ const note=chain.map(id=>cards[id][0]).join(' → ')+(recycled?' · 余梦转化 +'+recycled+' 基础':'')+(blocked?' · 免需求 '+blocked:'')
  addTask(x,fee)
  const prev=efficiency(x),priorBonus=x.bonus
  const gain=work(x,Math.round(base*x.m/100))
@@ -94,7 +95,10 @@ const cards=[
  ['梦话汇报','本轮免查岗和小报告追加需求。','你翻了个身，嘟囔了一句「已经在排期了」。老板满意地挂了电话。'],
  ['梦中解题','爆卷遇宕机，基础产出变为 950。','接口断了。好在昨晚的梦里，你已经把这道题手写了一遍。'],
  ['睡后顿悟','每张爆卷 +80%，可叠加。','睡前写了八百行，醒来发现两行就够了。'],
- ['深度睡眠','体力 +50，上限 100。','这一觉睡得真沉。闹钟响之前，你先醒了。']
+ ['深度睡眠','体力 +50，上限 100。','这一觉睡得真沉。闹钟响之前，你先醒了。'],
+ ['梦见明天','爆卷遇发布，基础改为 900。','发布会还没开始，你已经梦到了新接口。'],
+ ['回笼觉','爆卷每多一张同名牌，基础 +200。','同一个梦再做一次，这回连测试也跑完了。'],
+ ['梦游编程','大睡、蹲守基础 +450，爆卷 +150。','醒来看提交记录，凌晨三点的你还给自己点了赞。']
 ]
 // Read older saves that only stored the last card and one fixed combo.
 const played=x=>x.chain??(x.combo?[4,3]:x.used==null?[]:[x.used])
@@ -102,10 +106,26 @@ const chainRates=[1,1,1.25,1.6,2.2,3]
 function power(chain){
  return +(chainRates[chain.length]*(1+.8*chain.filter(id=>id===3).length)).toFixed(2)
 }
-function production(x,a,k){
+// A failed condition or redundant copy becomes base work before multipliers.
+function salvage(x,k){
  const chain=played(x)
- if(a===1)return [150,1050,chain.includes(2)?950:0][k]*power(chain)
- return a===2?[220,140,550][k]:0
+ if(chain.length<2)return 0
+ let energy=x.beforeRest??x.e, idle=0
+ for(const [i,id] of chain.entries()){
+  const repeat=chain.indexOf(id)!==i
+  if(id===1 || id===0&&repeat || id===2&&(repeat||k!==2) ||
+     id===5&&(repeat||k!==0) || id===6&&new Set(chain).size===chain.length ||
+     id===4&&energy>=100)idle++
+  if(id===4)energy+=50
+ }
+ return idle*100
+}
+function production(x,a,k){
+ const chain=played(x),count=id=>chain.filter(n=>n===id).length
+ if(a!==1)return (a===2?[220,140,550][k]:0)+450*count(7)
+ const base=[chain.includes(5)?900:150,1050,chain.includes(2)?950:0][k]
+ const echo=200*count(6)*(chain.length-new Set(chain).size)
+ return (base+echo+150*count(7)+salvage(x,k))*power(chain)
 }
 function setChain(x,chain){
  x.beforeRest??=x.e-(x.rest||0)*Number(played(x).includes(4))
@@ -192,6 +212,9 @@ function auto(x,mode,deck){
   else a=0
   if(a!==1)play(1)
  }
+ if(a===1&&x.used===null){
+  for(const id of h===0?[5,7]:[7,5])if(play(id))break
+ }else if(a!==1)play(7)
  const used=played(x)
  const priorities=[[0,2,1],[0,1,2],[1,0,2],[1,2,0],[0,1,2],[0,2,1],[0,2,1],[0,1,2],[2,0,1],[1,2,0]]
  x.focus=[3,...priorities[mode]].find(i=>left(x,i)>0)??0
@@ -203,6 +226,7 @@ function auto(x,mode,deck){
  }
  if(mode===8&&a===1&&event.k===2)x.e=Math.max(0,x.e-20)
  const order=mode===2?[3,4,0,2,1]:[0,3,1,4,2]
+ order.push(7,5,6)
  x.hand.sort((a,b)=>order.indexOf(a)-order.indexOf(b))
  if(mode===2&&x.hand.length>3&&x.hand.includes(4)&&x.hand[2]===3)x.hand.splice(2,1)
  x.hand.length=Math.min(3,x.hand.length)

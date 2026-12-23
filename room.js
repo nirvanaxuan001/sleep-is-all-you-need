@@ -96,6 +96,7 @@ window.buildOffice=(host,select)=>{
   box(scene,0x767141,i*4,1.33,-2.68,3.91,5.09,.16,.1)
  }
  box(scene,timber,0,.24,1.95,17,1.08,3.75,.13)
+ const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)")
  const clock=group(scene,-3.62,2.55,-2.43);clock.rotation.z=-.055;clock.userData.tap=6
  box(clock,ivory,0,0,0,1.32,1.66,.23,.07)
  box(clock,red,0,.61,.12,1.36,.43,.1)
@@ -349,6 +350,13 @@ window.buildOffice=(host,select)=>{
   const wait=state.duration?state.revealAt-ms:0
   const held=state.duration?T.MathUtils.clamp(780-wait,0,780):0
   const t=(now-slowOffset-held*.84)*.001
+  const remaining=15-state.turn
+  const urgent=!state.finished&&remaining<=3
+  const finalTurn=remaining===1
+  const beat=urgent&&!reducedMotion.matches?Math.pow(.5+.5*Math.cos(t*(finalTurn?8:4.65)),4):0
+  clock.scale.setScalar(urgent?(finalTurn?1.24:1.09)+beat*.14:1)
+  clock.rotation.z=-.055+beat*.13*Math.sin(t*23)
+  clock.position.y=2.55+beat*.13
   const tension=wait>0?held/780:0
   const u=!state.duration?1:wait>0?.24*T.MathUtils.smoothstep(ms-lead,0,state.revealAt-lead):Math.min(1,.3-wait/state.duration)
   const combo=wait<=0&&state.burst>=2?state.burst:0
