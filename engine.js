@@ -70,7 +70,7 @@ function step(x,a,deck){
  addTask(x,fee)
  const prev=efficiency(x),priorBonus=x.bonus
  const gain=work(x,Math.round(base*x.m/100))
- x.e=Math.min(100,x.e+[50,-35,15][a])
+ x.e=a===1?x.e-35:x.e+Math.min(Math.max(0,100-x.e),a===0?50:15)
  x.w+=[0,16,4][a]
  x.lastBurst={count:chain.length,mult:a===1?power(chain):1,gain}
  x.comboNote=chain.includes(4)?'深度睡眠 +'+x.rest:''
@@ -95,7 +95,7 @@ const cards=[
  ['梦话汇报','本轮免查岗和小报告追加需求。','你翻了个身，嘟囔了一句「已经在排期了」。老板满意地挂了电话。'],
  ['梦中解题','爆卷遇宕机，基础产出变为 950。','接口断了。好在昨晚的梦里，你已经把这道题手写了一遍。'],
  ['睡后顿悟','每张爆卷 +80%，可叠加。','睡前写了八百行，醒来发现两行就够了。'],
- ['深度睡眠','体力 +50，上限 100。','这一觉睡得真沉。闹钟响之前，你先醒了。'],
+ ['深度睡眠','体力 +50，可叠加突破 100，超出部分优先消耗。','这一觉睡得真沉。闹钟响之前，你先醒了。'],
  ['梦见明天','爆卷遇发布，基础改为 900。','发布会还没开始，你已经梦到了新接口。'],
  ['回笼觉','爆卷每多一张同名牌，基础 +200。','同一个梦再做一次，这回连测试也跑完了。'],
  ['梦游编程','大睡、蹲守基础 +450，爆卷 +150。','醒来看提交记录，凌晨三点的你还给自己点了赞。']
@@ -110,13 +110,11 @@ function power(chain){
 function salvage(x,k){
  const chain=played(x)
  if(chain.length<2)return 0
- let energy=x.beforeRest??x.e, idle=0
+ let idle=0
  for(const [i,id] of chain.entries()){
   const repeat=chain.indexOf(id)!==i
   if(id===1 || id===0&&repeat || id===2&&(repeat||k!==2) ||
-     id===5&&(repeat||k!==0) || id===6&&new Set(chain).size===chain.length ||
-     id===4&&energy>=100)idle++
-  if(id===4)energy+=50
+     id===5&&(repeat||k!==0) || id===6&&new Set(chain).size===chain.length)idle++
  }
  return idle*100
 }
@@ -132,7 +130,7 @@ function setChain(x,chain){
  x.chain=chain
  x.used=chain.at(-1)??null
  x.combo=chain.includes(4)&&chain.includes(3)
- x.rest=Math.min(100-x.beforeRest,50*chain.filter(id=>id===4).length)
+ x.rest=50*chain.filter(id=>id===4).length
  x.e=x.beforeRest+x.rest
 }
 function use(x,i){

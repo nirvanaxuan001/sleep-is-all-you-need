@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-for(let [id,a,k,p,g,e] of [[0,2,0,220,10000,90],[1,0,1,0,10000,100],[1,2,1,140,10000,90],[2,1,2,950,10000,40],[3,1,1,1890,10000,40],[3,1,2,0,10000,40],[4,1,1,1050,10000,65]]){
+for(let [id,a,k,p,g,e] of [[0,2,0,220,10000,90],[1,0,1,0,10000,100],[1,2,1,140,10000,90],[2,1,2,950,10000,40],[3,1,1,1890,10000,40],[3,1,2,0,10000,40],[4,1,1,1050,10000,90]]){
  let x=fresh();x.hand=[id,0];use(x,0)
  assert.equal(x.hand.length,1)
  step(x,a,[{k,up:35,loot:[1,2]}])
@@ -56,5 +56,17 @@ for(const k of [0,1,2]){
  assert.equal(production(x,0,0),900)
  assert.equal(production(x,2,2),1450)
  setChain(x,[0,0,4,4])
- assert.equal(salvage(x,1),200)
+ assert.equal(salvage(x,1),100)
+}
+
+{
+ const x=fresh(),deck=Array.from({length:6},()=>({k:2,loot:[1]}))
+ x.e=100;x.hand=[4,4];use(x,0);use(x,0)
+ assert.equal(x.e,200)
+ unplay(x,1);assert.equal(x.e,150)
+ step(x,0,deck);assert.equal(x.e,150)
+ step(x,2,deck);assert.equal(x.e,150)
+ step(x,1,deck);assert.equal(x.e,115)
+ step(x,1,deck);assert.equal(x.e,80)
+ step(x,0,deck);assert.equal(x.e,100)
 }

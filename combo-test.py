@@ -14,6 +14,7 @@ with sync_playwright() as p:
  assert t.evaluate('s.hand.join()==="0,4,2,3,3"')
  t.evaluate("$('#hand button').click();$('dialog nav button:last-child').click()")
  t.evaluate("for(let i=0;i<4;i++)$('#hand button').click()")
+ assert t.evaluate("$('#meters .reserve').textContent.includes('100+50')")
  assert t.evaluate("$('#chain button').disabled&&power(played(s))===7.8")
  t.evaluate("$('#chain button:last-of-type').click()")
  assert t.evaluate('power(played(s))===3.96')
@@ -30,8 +31,9 @@ with sync_playwright() as p:
  }""")
  assert t.evaluate("!!$('#cut.charging')&&!$('#smash')&&s.t===5")
  t.evaluate('cues.find(c=>c[1]===1700)[0]();tick(2000)')
+ assert t.evaluate("!!$('#room.shockwave')")
  assert t.evaluate("$('#smash').textContent==='+10000'&&s.lastBurst.mult===7.8")
  t.screenshot(path='/tmp/hit.jpg',timeout=90000)
  t.evaluate("$('#scene').click()")
- assert t.evaluate("!busy&&!$('#cut')&&!$('#smash')&&win(s)&&s.t===5&&!played(s).length")
+ assert t.evaluate("!busy&&!$('#room.shockwave')&&!$('#cut')&&!$('#smash')&&win(s)&&s.t===5&&!played(s).length")
  assert not errors,errors
