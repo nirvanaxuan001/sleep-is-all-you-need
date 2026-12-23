@@ -5,6 +5,8 @@ text=Path('game.html').read_text().replace('<script src="engine.js"></script>','
 text=text.replace('<script src="room.min.js"></script>','<script>'+Path('room.min.js').read_text()+'</script>')
 text=text.replace('<script src="sound.js"></script>','<script>'+Path('sound.js').read_text()+'</script>')
 text=text.replace('<script src="scrapbook.js"></script>','<script>'+Path('scrapbook.js').read_text()+'</script>')
+qr='node_modules/qrcode-generator/dist/qrcode.js'
+text=text.replace(f'<script src="{qr}"></script>', '<script>'+Path(qr).read_text()+'</script>')
 for f in [Path('art/office.png'),*sorted(Path('art').glob('turn*.png')),*sorted(Path('art/states').glob('*.png'))]:
  if str(f) not in text: continue
  data=subprocess.check_output(['convert',str(f),'-quality','89','webp:-'])

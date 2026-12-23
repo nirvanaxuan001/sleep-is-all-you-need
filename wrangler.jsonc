@@ -1,0 +1,10 @@
+{
+  "name": "sleep-is-all-you-need",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "mkdir -p .worker-site && cp index.html .worker-site/index.html"
+  },
+  "assets": {
+    "directory": "./.worker-site"
+  }
+}

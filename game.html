@@ -704,6 +704,7 @@ $('#history').onclick=()=>popup('对局记录',s.log.join('\n\n')||'还没出招
 $('#news').onclick=()=>end(s)?finish():s.t?$('#history').click():$('#help').click()
 $('#reset').onclick=()=>popup('重新洗牌？','将覆盖本局进度。',[['取消'],['新一局',()=>start(false)]])
 </script>
+<script src="node_modules/qrcode-generator/dist/qrcode.js"></script>
 <script src="scrapbook.js"></script>
 <script>
 try{({s,world,b,mode}=JSON.parse(localStorage.sleepV7))}catch{}
