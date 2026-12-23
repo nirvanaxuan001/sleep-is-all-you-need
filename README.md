@@ -1,6 +1,6 @@
 # 大睡模拟器 · Sleep Is All You Need
 
-**[🎮 在线试玩](https://nirvanaxuan001.github.io/sleep-is-all-you-need/)**
+**[🎮 在线试玩](https://sleep-is-all-you-need.nirvanaxuan001.workers.dev/)** · [GitHub Pages 备用入口](https://nirvanaxuan001.github.io/sleep-is-all-you-need/)
 
 > 你卷任你卷，我睡等智变。
 

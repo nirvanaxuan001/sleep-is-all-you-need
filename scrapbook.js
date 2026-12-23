@@ -136,9 +136,7 @@ const scenes=[
  [4,5,'老板问进度，我说已经在写周报了。']
 ]
 const emblems=[[12,3],[10,0],[10,4],[10,2],[12,2],[8,5],[10,5],[8,3],[4,3],[3,5]]
-const playURL=location.protocol==='https:'&&(location.hostname.endsWith('.pages.dev')||location.hostname.endsWith('.workers.dev'))
- ? location.origin+'/'
- : 'https://nirvanaxuan001.github.io/sleep-is-all-you-need/'
+const playURL='https://sleep-is-all-you-need.nirvanaxuan001.workers.dev/'
 function highlights(r){
  return (r.earned||[]).map(i=>({title:awards[i][0],desc:awards[i][1],art:emblems[i],fresh:r.fresh?.includes(i)}))
 }
